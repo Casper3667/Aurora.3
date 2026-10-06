@@ -8,6 +8,8 @@
 	var/notices = 0
 	var/notice_limit = 20
 	var/base_icon = "nboard"
+	/// TGUI-driven subtypes handle adjacent examination without the legacy browser.
+	var/use_tgui = FALSE
 
 /obj/structure/noticeboard/Initialize(mapload)
 	if (mapload)
@@ -47,7 +49,7 @@
 // Since Topic() never seems to interact with usr on more than a superficial
 // level, it should be fine to let anyone mess with the board other than ghosts.
 /obj/structure/noticeboard/examine(mob/user, distance, is_adjacent, infix, suffix, show_extended)
-	if(is_adjacent)
+	if(is_adjacent && !use_tgui)
 		user.face_atom(src)
 		var/dat = "<B>Noticeboard</B><BR>"
 		for(var/obj/item/paper/P in src)

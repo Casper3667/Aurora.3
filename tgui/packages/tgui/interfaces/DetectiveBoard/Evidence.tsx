@@ -10,6 +10,7 @@ type Props = {
   caseRef: string;
   evidence: DataEvidence;
   isConnecting: boolean;
+  zoom: number;
   onEvidenceRemoved: EvidenceFn;
   onMoving: (evidence: DataEvidence, position: Coordinates) => void;
   onPinConnected: EvidenceFn;
@@ -18,8 +19,6 @@ type Props = {
     evidence: DataEvidence,
     mousePos: Coordinates,
   ) => void;
-  onStartMoving: EvidenceFn;
-  onStopMoving: EvidenceFn;
 };
 
 export function Evidence(props: Props) {
@@ -51,7 +50,6 @@ export function Evidence(props: Props) {
       y: event.screenY,
     };
     setDragging(true);
-    props.onStartMoving(evidence);
     setLastMousePosition({ x: event.screenX, y: event.screenY });
   };
 
@@ -63,8 +61,12 @@ export function Evidence(props: Props) {
     const handleMouseUp = (event: MouseEvent) => {
       if (canDrag && lastMousePosition) {
         const finalPosition = {
-          x: dragPosition.x - (lastMousePosition.x - event.screenX),
-          y: dragPosition.y - (lastMousePosition.y - event.screenY),
+          x:
+            dragPosition.x -
+            (lastMousePosition.x - event.screenX) / props.zoom,
+          y:
+            dragPosition.y -
+            (lastMousePosition.y - event.screenY) / props.zoom,
         };
         setDragPosition(finalPosition);
         act('set_evidence_coords', {
@@ -73,7 +75,7 @@ export function Evidence(props: Props) {
           rel_x: finalPosition.x,
           rel_y: finalPosition.y,
         });
-        props.onStopMoving({ ...evidence, ...finalPosition });
+        props.onMoving(evidence, finalPosition);
       }
       setDragging(false);
       setLastMousePosition(null);
@@ -101,8 +103,12 @@ export function Evidence(props: Props) {
         return;
       }
       const newPosition = {
-        x: dragPosition.x - (lastMousePosition.x - event.screenX),
-        y: dragPosition.y - (lastMousePosition.y - event.screenY),
+        x:
+          dragPosition.x -
+          (lastMousePosition.x - event.screenX) / props.zoom,
+        y:
+          dragPosition.y -
+          (lastMousePosition.y - event.screenY) / props.zoom,
       };
       const dragStart = dragStartMousePosition.current;
       if (
@@ -144,7 +150,9 @@ export function Evidence(props: Props) {
         zIndex: 1,
       }}
     >
-      <Box className="Evidence__Box">
+      <Box
+        className={`Evidence__Box Evidence__Box--${evidence.type}`}
+      >
         <Flex justify="space-between" mt={0.5} align="center">
           <Flex.Item>
             <Pin
@@ -174,9 +182,20 @@ export function Evidence(props: Props) {
           </Flex.Item>
           <Flex.Item>
             <Button
+              icon="pen"
+              iconColor="black"
+              color="transparent"
+              tooltip="Edit card"
+              onClick={(event) => {
+                event.stopPropagation();
+                act('edit_evidence', { evidence_ref: evidence.ref });
+              }}
+              onMouseDown={(event) => event.stopPropagation()}
+            />
+            <Button
               iconColor="red"
               icon="trash"
-              color="white"
+              color="transparent"
               onClick={(event) => {
                 event.stopPropagation();
                 props.onEvidenceRemoved(evidence);
@@ -196,21 +215,32 @@ export function Evidence(props: Props) {
               didDrag.current = false;
               return;
             }
-            act('look_evidence', {
-              case_ref: caseRef,
-              evidence_ref: evidence.ref,
-            });
+            if (evidence.type === 'photo' || evidence.type === 'paper') {
+              act('look_evidence', {
+                case_ref: caseRef,
+                evidence_ref: evidence.ref,
+              });
+            }
           }}
         >
           {evidence.type === 'photo' ? (
             <img className="Evidence__Icon" src={evidence.photo_url} />
+          ) : evidence.type === 'item' ? (
+            <img
+              className="Evidence__ItemIcon"
+              src={`data:image/png;base64,${evidence.icon_url}`}
+            />
           ) : (
-            <div dangerouslySetInnerHTML={{ __html: evidence.text || '' }} />
+            evidence.type === 'paper' && (
+              <div dangerouslySetInnerHTML={{ __html: evidence.text || '' }} />
+            )
           )}
         </Box>
-        <Box className="Evidence__Box__TextBox">
-          {evidence.description}
-        </Box>
+        {!!evidence.description && (
+          <Box className="Evidence__Box__TextBox">
+            {evidence.description}
+          </Box>
+        )}
       </Box>
     </Box>
   );

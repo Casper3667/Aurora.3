@@ -22,16 +22,24 @@ export type Connection = {
   style?: ConnectionStyle;
   ref?: string;
   index?: number;
+  from_ref?: string;
+  to_ref?: string;
 };
 
 type Props = {
   connections: Connection[];
   zLayer?: number;
   lineWidth?: number;
+  onConnectionClick?: (connection: Connection) => void;
 };
 
 export function Connections(props: Props) {
-  const { connections, zLayer = -1, lineWidth = 2 } = props;
+  const {
+    connections,
+    zLayer = -1,
+    lineWidth = 2,
+    onConnectionClick,
+  } = props;
 
   const isColorClass = (color?: string) =>
     typeof color === 'string' && CSS_COLORS.includes(color as any);
@@ -80,16 +88,34 @@ export function Connections(props: Props) {
         }
 
         return (
-          <path
-            className={classes([
-              isColorClass(color) && `color-stroke-${color}`,
-            ])}
-            stroke={isColorClass(color) ? undefined : color}
-            key={index}
-            d={path}
-            fill="transparent"
-            strokeWidth={lineWidth}
-          />
+          <g key={index}>
+            {onConnectionClick && (
+              <path
+                d={path}
+                fill="transparent"
+                stroke="transparent"
+                strokeWidth={Math.max(lineWidth, 16)}
+                pointerEvents="stroke"
+                cursor="pointer"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onConnectionClick(connection);
+                }}
+              >
+                <title>Click to remove this string</title>
+              </path>
+            )}
+            <path
+              className={classes([
+                isColorClass(color) && `color-stroke-${color}`,
+              ])}
+              stroke={isColorClass(color) ? undefined : color}
+              d={path}
+              fill="transparent"
+              strokeWidth={lineWidth}
+              pointerEvents="none"
+            />
+          </g>
         );
       })}
     </svg>

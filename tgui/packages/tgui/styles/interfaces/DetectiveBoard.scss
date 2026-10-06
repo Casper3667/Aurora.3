@@ -36,9 +36,42 @@
   display: flex;
   align-items: stretch;
   overflow: hidden;
+  flex: 1;
+}
+
+.Board__Header {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-height: 2.25em;
+}
+
+.Board__Controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding-left: var(--space-s);
+  background-color: hsla(0, 0%, 0%, 0.25);
+}
+
+.Board__StringColors {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 var(--space-xs);
+  border-left: 1px solid hsla(0, 0%, 100%, 0.15);
+  border-right: 1px solid hsla(0, 0%, 100%, 0.15);
+}
+
+.Board__ColorButton {
+  width: 1.8em;
+  min-width: 1.8em;
+  padding-right: 0;
+  padding-left: 0;
 }
 
 .Evidence__Pin {
+  position: relative;
   box-shadow: var(--shadow-glow-small) hsla(0, 0%, 0%, 0.33);
   background-color: hsl(0, 65%, 40%);
   border-radius: var(--border-radius-circular);
@@ -53,6 +86,14 @@
     rgba(255, 255, 255, 0.5) 0%,
     rgba(255, 255, 255, 0) 60%
   );
+}
+
+// Keep the pin visually small while making string connections easier to land.
+.Evidence__Pin::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: var(--border-radius-circular);
 }
 
 .Evidence__Pin:hover {
@@ -147,6 +188,7 @@
   text-align: center;
   font-family: 'Courier New', Courier, monospace;
   color: #333;
+  white-space: pre-wrap;
 
   &.title {
     border-top: none;
@@ -165,8 +207,9 @@
   position: relative;
   background-color: hsl(45, 82%, 66%);
   padding: var(--space-m);
-  overflow: hidden;
-  height: 95%;
+  overflow: visible;
+  box-sizing: border-box;
+  cursor: grab;
   background-image:
     radial-gradient(circle, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
     radial-gradient(circle, rgba(0, 0, 0, 0.1) 1px, transparent 1px);
@@ -174,6 +217,22 @@
   background-position:
     0 0,
     8px 8px;
+}
+
+.Board__Viewport {
+  position: relative;
+  height: calc(100% - 2.25em);
+  overflow: auto;
+  background-color: hsl(35, 30%, 20%);
+}
+
+.Board__Viewport--panning,
+.Board__Viewport--panning .Board__Content {
+  cursor: grabbing;
+}
+
+.Board__ScaledSurface {
+  position: relative;
 }
 
 .Evidence__Icon {
@@ -189,6 +248,20 @@
 .Evidence__Icon:hover {
   transform: scale(1.02);
   filter: sepia(0%);
+}
+
+.Evidence__ItemIcon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: var(--space-m) auto 0;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.Evidence__Box--note {
+  background-color: hsl(52, 90%, 82%);
+  min-width: 160px;
 }
 
 @each $color-name, $color-value in colors.$color-map {

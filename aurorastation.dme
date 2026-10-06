@@ -1373,6 +1373,7 @@
 #include "code\game\objects\structures\crystals.dm"
 #include "code\game\objects\structures\curtains.dm"
 #include "code\game\objects\structures\decor_objects.dm"
+#include "code\game\objects\structures\detectiveboard.dm"
 #include "code\game\objects\structures\displaycase.dm"
 #include "code\game\objects\structures\door_assembly.dm"
 #include "code\game\objects\structures\ECD.dm"
