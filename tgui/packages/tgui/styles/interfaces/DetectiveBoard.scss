@@ -147,6 +147,55 @@
   z-index: 100;
 }
 
+.Evidence--selected .Evidence__Box {
+  outline: 3px solid hsl(205, 90%, 55%);
+  outline-offset: 3px;
+}
+
+.Evidence__Tags {
+  gap: var(--space-xs);
+  margin: var(--space-xs) 0;
+}
+
+.Evidence__Tag {
+  padding: 1px var(--space-xs);
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  border-radius: var(--border-radius-large);
+  background: rgba(255, 255, 255, 0.55);
+  color: #33251c;
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.Evidence__Tag--group {
+  background: rgba(70, 135, 190, 0.25);
+}
+
+.Evidence__Actions {
+  position: relative;
+}
+
+.Evidence__ActionsMenu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  width: 145px;
+  padding: var(--space-xs);
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: var(--border-radius-small);
+  background: hsl(43, 28%, 88%);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
+}
+
+.Evidence__ActionsMenu .Button {
+  display: block;
+  margin: 0;
+  color: #2d241d;
+  text-align: left;
+}
+
 .Evidence__Box::after {
   content: '';
   position: absolute;
@@ -235,6 +284,58 @@
   position: relative;
 }
 
+.BoardRegion {
+  position: absolute;
+  z-index: 0;
+  min-width: 180px;
+  min-height: 120px;
+  border: 3px dashed rgba(0, 0, 0, 0.35);
+  border-radius: var(--border-radius-large);
+  background: rgba(255, 255, 255, 0.18);
+  box-sizing: border-box;
+}
+
+.BoardRegion__Header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding-left: var(--space-s);
+  background: rgba(255, 255, 255, 0.48);
+  color: #241b15;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: move;
+}
+
+.BoardRegion__Resize {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 18px;
+  height: 18px;
+  border-right: 3px solid rgba(0, 0, 0, 0.5);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.5);
+  cursor: nwse-resize;
+}
+
+.BoardLabel {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-s);
+  border-bottom: 3px solid currentColor;
+  background: rgba(255, 248, 220, 0.8);
+  color: #33251c;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 22px;
+  font-weight: bold;
+  text-transform: uppercase;
+  cursor: move;
+}
+
 .Evidence__Icon {
   image-rendering: pixelated;
   margin-top: var(--space-m);
@@ -275,6 +376,19 @@
     background-color: hsl(
       from $color-value h s calc(l + var(--adjust-color) * 2.5)
     );
+  }
+
+  .Evidence__Box--color-#{$color-name} {
+    background-color: hsl(from $color-value h 55% 84%);
+  }
+
+  .BoardRegion--#{$color-name} {
+    border-color: hsl(from $color-value h 65% 35% / 0.65);
+    background-color: hsl(from $color-value h 70% 65% / 0.22);
+  }
+
+  .BoardLabel--#{$color-name} {
+    color: hsl(from $color-value h 70% 30%);
   }
 }
 

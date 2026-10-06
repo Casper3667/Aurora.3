@@ -11,6 +11,8 @@ type Props = {
   evidence: DataEvidence;
   isConnecting: boolean;
   zoom: number;
+  selected: boolean;
+  onToggleSelected: EvidenceFn;
   onEvidenceRemoved: EvidenceFn;
   onMoving: (evidence: DataEvidence, position: Coordinates) => void;
   onPinConnected: EvidenceFn;
@@ -26,6 +28,7 @@ export function Evidence(props: Props) {
   const { evidence, caseRef } = props;
   const [dragging, setDragging] = useState(false);
   const [canDrag, setCanDrag] = useState(true);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [dragPosition, setDragPosition] = useState<Coordinates>({
     x: evidence.x,
     y: evidence.y,
@@ -35,6 +38,21 @@ export function Evidence(props: Props) {
   const didDrag = useRef(false);
   const dragStartMousePosition = useRef<Coordinates | null>(null);
   const randomRotation = useMemo(() => Math.random() * 2 - 1, []);
+
+  useEffect(() => {
+    if (!dragging) {
+      setDragPosition({ x: evidence.x, y: evidence.y });
+    }
+  }, [evidence.x, evidence.y, dragging]);
+
+  useEffect(() => {
+    if (!actionsOpen) {
+      return;
+    }
+    const closeActions = () => setActionsOpen(false);
+    window.addEventListener('mousedown', closeActions);
+    return () => window.removeEventListener('mousedown', closeActions);
+  }, [actionsOpen]);
 
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     if (props.isConnecting) {
@@ -129,7 +147,7 @@ export function Evidence(props: Props) {
 
   return (
     <Box
-      className={dragging && 'Evidence--dragging'}
+      className={`${dragging ? 'Evidence--dragging' : ''}${props.selected ? ' Evidence--selected' : ''}`}
       position="absolute"
       left={`${dragPosition.x}px`}
       top={`${dragPosition.y}px`}
@@ -147,11 +165,11 @@ export function Evidence(props: Props) {
       }}
       style={{
         transform: dragging ? undefined : `rotate(${randomRotation}deg)`,
-        zIndex: 1,
+        zIndex: actionsOpen ? 50 : 1,
       }}
     >
       <Box
-        className={`Evidence__Box Evidence__Box--${evidence.type}`}
+        className={`Evidence__Box Evidence__Box--${evidence.type} Evidence__Box--color-${evidence.card_color}`}
       >
         <Flex justify="space-between" mt={0.5} align="center">
           <Flex.Item>
@@ -174,40 +192,105 @@ export function Evidence(props: Props) {
                 props.onPinMouseUp(selectedEvidence);
               }}
             />
+            <Button
+              icon={props.selected ? 'check-square-o' : 'square-o'}
+              iconColor="black"
+              color="transparent"
+              tooltip={props.selected ? 'Deselect evidence' : 'Select evidence'}
+              onClick={(event) => {
+                event.stopPropagation();
+                props.onToggleSelected(evidence);
+              }}
+              onMouseDown={(event) => event.stopPropagation()}
+            />
           </Flex.Item>
           <Flex.Item grow textAlign="center">
             <Box className="Evidence__Box__TextBox title">
               <b>{evidence.name}</b>
             </Box>
           </Flex.Item>
-          <Flex.Item>
+          <Flex.Item className="Evidence__Actions">
             <Button
-              icon="pen"
+              icon="ellipsis-v"
               iconColor="black"
               color="transparent"
-              tooltip="Edit card"
+              tooltip="Evidence actions"
               onClick={(event) => {
                 event.stopPropagation();
-                act('edit_evidence', { evidence_ref: evidence.ref });
+                setActionsOpen((open) => !open);
               }}
               onMouseDown={(event) => event.stopPropagation()}
             />
-            <Button
-              iconColor="red"
-              icon="trash"
-              color="transparent"
-              onClick={(event) => {
-                event.stopPropagation();
-                props.onEvidenceRemoved(evidence);
-                act('remove_evidence', { evidence_ref: evidence.ref });
-              }}
-              onMouseDown={(event) => {
-                event.stopPropagation();
-                setCanDrag(false);
-              }}
-            />
+            {actionsOpen && (
+              <div
+                className="Evidence__ActionsMenu"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <Button
+                  fluid
+                  icon="pen"
+                  iconColor="black"
+                  color="transparent"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setActionsOpen(false);
+                    act('edit_evidence', { evidence_ref: evidence.ref });
+                  }}
+                >
+                  Edit card
+                </Button>
+                <Button
+                  fluid
+                  icon="palette"
+                  iconColor="black"
+                  color="transparent"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setActionsOpen(false);
+                    act('edit_evidence_color', { evidence_ref: evidence.ref });
+                  }}
+                >
+                  Change color
+                </Button>
+                <Button
+                  fluid
+                  icon="tag"
+                  iconColor="black"
+                  color="transparent"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setActionsOpen(false);
+                    act('edit_evidence_tag', { evidence_ref: evidence.ref });
+                  }}
+                >
+                  Edit tag
+                </Button>
+                <Button
+                  fluid
+                  icon="trash"
+                  iconColor="red"
+                  color="transparent"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setActionsOpen(false);
+                    props.onEvidenceRemoved(evidence);
+                    act('remove_evidence', { evidence_ref: evidence.ref });
+                  }}
+                >
+                  Remove evidence
+                </Button>
+              </div>
+            )}
           </Flex.Item>
         </Flex>
+        {(!!evidence.tag || !!evidence.group_id) && (
+          <Flex className="Evidence__Tags" justify="center">
+            {!!evidence.tag && <span className="Evidence__Tag">{evidence.tag}</span>}
+            {!!evidence.group_id && (
+              <span className="Evidence__Tag Evidence__Tag--group">grouped</span>
+            )}
+          </Flex>
+        )}
         <Box
           onClick={(event) => {
             event.stopPropagation();

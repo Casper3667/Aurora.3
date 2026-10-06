@@ -24,6 +24,7 @@ export type Connection = {
   index?: number;
   from_ref?: string;
   to_ref?: string;
+  label?: string;
 };
 
 type Props = {
@@ -31,6 +32,7 @@ type Props = {
   zLayer?: number;
   lineWidth?: number;
   onConnectionClick?: (connection: Connection) => void;
+  onConnectionLabelClick?: (connection: Connection) => void;
 };
 
 export function Connections(props: Props) {
@@ -39,6 +41,7 @@ export function Connections(props: Props) {
     zLayer = -1,
     lineWidth = 2,
     onConnectionClick,
+    onConnectionLabelClick,
   } = props;
 
   const isColorClass = (color?: string) =>
@@ -63,6 +66,10 @@ export function Connections(props: Props) {
 
         const color = connection.color || 'blue';
         const style = connection.style || ConnectionStyle.CURVE;
+        const label = connection.label || '';
+        const labelWidth = Math.max(24, label.length * 7 + 12);
+        const labelX = (from.x + to.x) / 2;
+        const labelY = (from.y + to.y) / 2;
         let path = `M ${from.x} ${from.y}`;
 
         switch (style) {
@@ -115,6 +122,37 @@ export function Connections(props: Props) {
               strokeWidth={lineWidth}
               pointerEvents="none"
             />
+            {onConnectionLabelClick && (
+              <g
+                transform={`translate(${labelX}, ${labelY})`}
+                pointerEvents="all"
+                cursor="pointer"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onConnectionLabelClick(connection);
+                }}
+              >
+                <rect
+                  x={-labelWidth / 2}
+                  y={-10}
+                  width={labelWidth}
+                  height={20}
+                  rx={5}
+                  fill="rgba(35, 25, 18, 0.82)"
+                  stroke="rgba(255, 255, 255, 0.35)"
+                />
+                <text
+                  x={0}
+                  y={4}
+                  fill="white"
+                  fontSize="11"
+                  textAnchor="middle"
+                >
+                  {label || '+'}
+                </text>
+                <title>{label ? 'Edit connection label' : 'Add connection label'}</title>
+              </g>
+            )}
           </g>
         );
       })}

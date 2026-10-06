@@ -6,6 +6,8 @@ export type DataCase = {
   color: string;
   evidences: DataEvidence[];
   connections: Connection[];
+  regions: DataRegion[];
+  labels: DataSectionLabel[];
 };
 
 export type DataEvidence = {
@@ -15,10 +17,31 @@ export type DataEvidence = {
   type: 'photo' | 'paper' | 'item' | 'note';
   x: number;
   y: number;
+  card_color: string;
+  tag: string;
+  group_id?: string;
   photo_url?: string;
   text?: string;
   icon_url?: string;
   connections: string[];
+};
+
+export type DataRegion = {
+  ref: string;
+  name: string;
+  color: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type DataSectionLabel = {
+  ref: string;
+  text: string;
+  color: string;
+  x: number;
+  y: number;
 };
 
 export type EvidenceFn = (evidence: DataEvidence) => void;

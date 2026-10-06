@@ -9,13 +9,16 @@ import {
   type Coordinates,
 } from '../common/Connections';
 import { BoardTabs } from './BoardTabs';
+import { BoardRegion } from './BoardRegion';
 import { Evidence } from './Evidence';
+import { SectionLabel } from './SectionLabel';
 import type { DataCase, DataEvidence } from './types';
 
 type Data = {
   cases: DataCase[];
   current_case: number;
   string_colors: string[];
+  board_colors: string[];
 };
 
 const PIN_OFFSET = 15;
@@ -45,6 +48,7 @@ export function DetectiveBoard() {
   const [isPanning, setIsPanning] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [stringColor, setStringColor] = useState('red');
+  const [selectedEvidenceRefs, setSelectedEvidenceRefs] = useState<string[]>([]);
   const [connectingEvidence, setConnectingEvidence] =
     useState<DataEvidence | null>(null);
   const [pendingConnection, setPendingConnection] =
@@ -57,6 +61,7 @@ export function DetectiveBoard() {
     setConnections(activeCase?.connections || []);
     setConnectingEvidence(null);
     setPendingConnection(null);
+    setSelectedEvidenceRefs([]);
     window.setTimeout(() => {
       const viewport = viewportRef.current;
       if (!viewport) {
@@ -72,6 +77,10 @@ export function DetectiveBoard() {
       );
     }, 0);
   }, [current_case]);
+
+  useEffect(() => {
+    setConnections(activeCase?.connections || []);
+  }, [activeCase?.connections]);
 
   useEffect(() => {
     if (!isPanning) {
@@ -192,6 +201,36 @@ export function DetectiveBoard() {
     });
   };
 
+  const editConnectionLabel = (connection: Connection) => {
+    if (!connection.from_ref || !connection.to_ref) {
+      return;
+    }
+    act('edit_connection_label', {
+      from_ref: connection.from_ref,
+      to_ref: connection.to_ref,
+    });
+  };
+
+  const toggleEvidenceSelected = (evidence: DataEvidence) => {
+    const relatedRefs = evidence.group_id && activeCase
+      ? activeCase.evidences
+          .filter((entry) => entry.group_id === evidence.group_id)
+          .map((entry) => entry.ref)
+      : [evidence.ref];
+    setSelectedEvidenceRefs((oldRefs) => {
+      const shouldRemove = relatedRefs.every((ref) => oldRefs.includes(ref));
+      if (shouldRemove) {
+        return oldRefs.filter((ref) => !relatedRefs.includes(ref));
+      }
+      return [...new Set([...oldRefs, ...relatedRefs])];
+    });
+  };
+
+  const selectedEvidence =
+    activeCase?.evidences.filter((evidence) =>
+      selectedEvidenceRefs.includes(evidence.ref),
+    ) || [];
+
   const moveEvidence = (evidence: DataEvidence, position: Coordinates) => {
     const oldPin = evidencePinPosition(evidence);
     const newPin = pinPosition(position);
@@ -248,6 +287,44 @@ export function DetectiveBoard() {
                   tooltip="Add the held item as a snapshot card"
                   onClick={() => act('add_held_evidence', getVisibleCenter())}
                 />
+                <Button
+                  icon="square"
+                  tooltip="Add a colored region"
+                  onClick={() => {
+                    const center = getVisibleCenter();
+                    act('add_region', {
+                      x: typeof center.x === 'number' ? center.x - 80 : undefined,
+                      y: typeof center.y === 'number' ? center.y - 30 : undefined,
+                    });
+                  }}
+                />
+                <Button
+                  icon="heading"
+                  tooltip="Add a section heading"
+                  onClick={() => act('add_section_label', getVisibleCenter())}
+                />
+                {selectedEvidence.length >= 1 && (
+                  <Button
+                    icon="unlink"
+                    tooltip="Ungroup selected evidence"
+                    onClick={() =>
+                      act('ungroup_evidence', {
+                        evidence_refs: selectedEvidenceRefs.join(','),
+                      })
+                    }
+                  />
+                )}
+                {selectedEvidence.length >= 2 && (
+                  <Button
+                    icon="object-group"
+                    tooltip="Group selected evidence"
+                    onClick={() =>
+                      act('group_evidence', {
+                        evidence_refs: selectedEvidenceRefs.join(','),
+                      })
+                    }
+                  />
+                )}
                 <Box className="Board__StringColors">
                   {string_colors.map((color) => (
                     <Button
@@ -322,6 +399,12 @@ export function DetectiveBoard() {
                     event.preventDefault();
                   }}
                 >
+              {activeCase?.regions.map((region) => (
+                <BoardRegion key={region.ref} region={region} zoom={zoom} />
+              ))}
+              {activeCase?.labels.map((label) => (
+                <SectionLabel key={label.ref} label={label} zoom={zoom} />
+              ))}
               {pendingConnection && (
                 <Connections
                   lineWidth={5}
@@ -334,6 +417,7 @@ export function DetectiveBoard() {
                 connections={connections}
                 zLayer={1}
                 onConnectionClick={removeConnection}
+                onConnectionLabelClick={editConnectionLabel}
               />
               {activeCase?.evidences.map((evidence) => (
                 <Evidence
@@ -342,6 +426,8 @@ export function DetectiveBoard() {
                   caseRef={activeCase.ref}
                   isConnecting={!!connectingEvidence}
                   zoom={zoom}
+                  selected={selectedEvidenceRefs.includes(evidence.ref)}
+                  onToggleSelected={toggleEvidenceSelected}
                   onEvidenceRemoved={removeEvidence}
                   onMoving={moveEvidence}
                   onPinConnected={() => undefined}
