@@ -5477,6 +5477,12 @@
 	},
 /turf/simulated/floor/tiled/gridded,
 /area/runtime/floor_one/warehouse)
+"Ck" = (
+/obj/structure/noticeboard/caseboard{
+	pixel_y = 28
+	},
+/turf/simulated/floor/tiled/full,
+/area/runtime/floor_one/main)
 "Cl" = (
 /obj/structure/machinery/atmospherics/pipe/simple/hidden/supply{
 	dir = 4
@@ -16745,7 +16751,7 @@ fG
 CB
 dc
 fG
-dq
+Ck
 aO
 bc
 Jl

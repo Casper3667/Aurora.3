@@ -9,6 +9,10 @@
 #define DETECTIVE_BOARD_EVIDENCE_PAPER "paper"
 #define DETECTIVE_BOARD_EVIDENCE_ITEM "item"
 #define DETECTIVE_BOARD_EVIDENCE_NOTE "note"
+#define DETECTIVE_BOARD_PERSISTENCE_VERSION 1
+#define DETECTIVE_BOARD_PERSISTENCE_DAYS 30
+
+GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/caseboard)
 
 /**
  * A notice board used to arrange papers and photographs into investigation cases.
@@ -32,11 +36,21 @@
 	/// Curated colors offered for cards and organizational regions.
 	var/static/list/board_colors = list("red", "orange", "yellow", "green", "blue", "violet")
 	var/static/list/card_colors = list("default", "red", "orange", "yellow", "green", "blue", "violet")
+	/// Stable persistence key. Mapped boards derive one from their map and coordinates when unset.
+	var/persistence_id
+	/// Set once the board is opened or otherwise interacted with, renewing its persistence at round end.
+	var/persistence_dirty = FALSE
 
 /obj/structure/noticeboard/caseboard/Initialize(mapload)
 	// Do not call the parent implementation: ordinary noticeboards absorb loose papers
 	// from their turf, but evidence needs a case and player-supplied metadata first.
-	return ..(FALSE)
+	. = ..(FALSE)
+	if(mapload && !persistence_id)
+		persistence_id = "[SSatlas.current_map.path]:[x]:[y]:[z]"
+	if(persistence_id)
+		GLOB.persistent_caseboards |= src
+		addtimer(CALLBACK(src, PROC_REF(load_persistent_contents)), 1, TIMER_STOPPABLE | TIMER_DELETE_ME)
+	return .
 
 /obj/structure/noticeboard/caseboard/mechanics_hints(mob/user, distance, is_adjacent)
 	. += ..()
@@ -57,6 +71,7 @@
 /obj/structure/noticeboard/caseboard/attackby(obj/item/attacking_item, mob/user)
 	if(!istype(attacking_item, /obj/item/paper) && !istype(attacking_item, /obj/item/photo))
 		return ..()
+	mark_persistence_touched()
 
 	if(!length(cases) || current_case < 1 || current_case > length(cases))
 		to_chat(user, SPAN_WARNING("Create or select a case before adding evidence."))
@@ -103,6 +118,7 @@
 	return GLOB.physical_state
 
 /obj/structure/noticeboard/caseboard/ui_interact(mob/user, datum/tgui/ui)
+	mark_persistence_touched()
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "DetectiveBoard", capitalize_first_letters(name), 1200, 800)
@@ -143,9 +159,12 @@
 
 			if(evidence.evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO)
 				var/obj/item/photo/photo = evidence.item
-				var/resource_name = "caseboard_photo_[photo.id].png"
-				send_rsc(user, photo.img, resource_name)
-				entry["photo_url"] = resource_name
+				if(photo?.img)
+					var/resource_name = "caseboard_photo_[photo.id].png"
+					send_rsc(user, photo.img, resource_name)
+					entry["photo_url"] = resource_name
+				else if(evidence.icon_data)
+					entry["photo_url"] = "data:image/png;base64,[evidence.icon_data]"
 			else if(evidence.evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER)
 				var/obj/item/paper/paper = evidence.item
 				entry["text"] = paper.info
@@ -586,6 +605,294 @@
 
 	return FALSE
 
+/obj/structure/noticeboard/caseboard/proc/mark_persistence_touched()
+	if(persistence_id)
+		persistence_dirty = TRUE
+
+/obj/structure/noticeboard/caseboard/proc/serialize_persistent_contents()
+	var/list/serialized_cases = list()
+	for(var/datum/detective_board_case/board_case in cases)
+		var/list/serialized_evidence = list()
+		var/list/serialized_connections = list()
+		var/list/serialized_regions = list()
+		var/list/serialized_labels = list()
+
+		for(var/datum/detective_board_evidence/evidence in board_case.evidence)
+			var/stored_type = evidence.evidence_type
+			var/stored_icon = evidence.icon_data
+			var/paper_name
+			var/paper_text
+			var/photo_name
+			var/photo_description
+			var/photo_size
+			var/photo_scribble
+			var/photo_time_taken
+			var/photo_location_taken
+			var/photo_taken_by
+			var/photo_caption
+			var/photo_save_data
+			if(evidence.evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER)
+				var/obj/item/paper/paper = evidence.item
+				if(paper)
+					paper_name = paper.name
+					paper_text = paper.info
+			else if(evidence.evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO)
+				// Keep a single photo frame. Encoding the source icon directly exports its
+				// complete DMI sprite sheet, which browsers render as a grid of thumbnails.
+				var/obj/item/photo/photo = evidence.item
+				if(photo?.img)
+					var/icon/photo_frame = icon(photo.img, "", SOUTH, 1)
+					stored_icon = icon2base64(photo_frame)
+					var/savefile/photo_save = get_dummy_savefile()
+					WRITE_FILE(photo_save["photo"], photo_frame)
+					photo_save_data = photo_save.ExportText("/")
+					photo_name = photo.name
+					photo_description = photo.picture_desc
+					photo_size = photo.photo_size
+					photo_scribble = photo.scribble
+					photo_time_taken = photo.time_taken
+					photo_location_taken = photo.location_taken
+					photo_taken_by = photo.taken_by
+					photo_caption = photo.caption
+
+			serialized_evidence += list(list(
+				"name" = evidence.name,
+				"description" = evidence.description,
+				"type" = stored_type,
+				"x" = evidence.x,
+				"y" = evidence.y,
+				"card_color" = evidence.card_color,
+				"tag" = evidence.evidence_tag,
+				"group_id" = evidence.group_id,
+				"icon_data" = stored_icon,
+				"paper_name" = paper_name,
+				"paper_text" = paper_text,
+				"photo_name" = photo_name,
+				"photo_description" = photo_description,
+				"photo_size" = photo_size,
+				"photo_scribble" = photo_scribble,
+				"photo_time_taken" = photo_time_taken,
+				"photo_location_taken" = photo_location_taken,
+				"photo_taken_by" = photo_taken_by,
+				"photo_caption" = photo_caption,
+				"photo_save_data" = photo_save_data,
+			))
+
+		for(var/evidence_index = 1 to length(board_case.evidence))
+			var/datum/detective_board_evidence/evidence = board_case.evidence[evidence_index]
+			for(var/datum/detective_board_evidence/connected_evidence in evidence.connections)
+				var/connected_index = board_case.evidence.Find(connected_evidence)
+				if(connected_index <= evidence_index)
+					continue
+				serialized_connections += list(list(
+					"from" = evidence_index,
+					"to" = connected_index,
+					"color" = evidence.connection_colors[REF(connected_evidence)],
+					"label" = evidence.connection_labels[REF(connected_evidence)],
+				))
+
+		for(var/datum/detective_board_region/region in board_case.regions)
+			serialized_regions += list(list(
+				"name" = region.name,
+				"color" = region.color,
+				"x" = region.x,
+				"y" = region.y,
+				"width" = region.width,
+				"height" = region.height,
+			))
+
+		for(var/datum/detective_board_label/board_label in board_case.labels)
+			serialized_labels += list(list(
+				"text" = board_label.text,
+				"color" = board_label.color,
+				"x" = board_label.x,
+				"y" = board_label.y,
+			))
+
+		serialized_cases += list(list(
+			"name" = board_case.name,
+			"color" = board_case.color,
+			"next_group_id" = board_case.next_group_id,
+			"evidence" = serialized_evidence,
+			"connections" = serialized_connections,
+			"regions" = serialized_regions,
+			"labels" = serialized_labels,
+		))
+
+	return list(
+		"version" = DETECTIVE_BOARD_PERSISTENCE_VERSION,
+		"current_case" = current_case,
+		"cases" = serialized_cases,
+	)
+
+/obj/structure/noticeboard/caseboard/proc/load_persistent_contents()
+	if(!SSpersistence.init_success || !SSpersistence.map_supports_persistence || !persistence_id)
+		return
+	var/datum/persistent_generic/stored_board = SSpersistence.genericLoad(/singleton/persistent_type/generic/caseboard, persistence_id, TRUE)
+	if(!stored_board || !islist(stored_board.content))
+		return
+	var/list/content = stored_board.content
+	if(content["version"] != DETECTIVE_BOARD_PERSISTENCE_VERSION || !islist(content["cases"]))
+		return
+
+	var/list/saved_cases = content["cases"]
+	for(var/list/saved_case in saved_cases)
+		if(length(cases) >= DETECTIVE_BOARD_MAX_CASES || !islist(saved_case))
+			break
+		var/case_name = sanitizeSafe(saved_case["name"], MAX_NAME_LEN, FALSE)
+		if(!length(case_name))
+			case_name = "Untitled Case"
+		var/case_color = saved_case["color"]
+		if(!(case_color in case_colors))
+			case_color = "red"
+		var/datum/detective_board_case/board_case = new(case_name, case_color)
+		if(isnum(saved_case["next_group_id"]))
+			board_case.next_group_id = max(1, saved_case["next_group_id"])
+		cases += board_case
+
+		var/list/saved_evidence_list = saved_case["evidence"]
+		if(islist(saved_evidence_list))
+			for(var/list/saved_evidence in saved_evidence_list)
+				if(length(board_case.evidence) >= DETECTIVE_BOARD_MAX_EVIDENCE_PER_CASE || !islist(saved_evidence))
+					break
+				var/evidence_name = sanitizeSafe(saved_evidence["name"], MAX_NAME_LEN, FALSE)
+				if(!length(evidence_name))
+					evidence_name = "Unlabelled evidence"
+				var/evidence_description = sanitizeSafe(saved_evidence["description"], 512, FALSE)
+				if(isnull(evidence_description))
+					evidence_description = ""
+				var/evidence_type = saved_evidence["type"]
+				if(!(evidence_type in list(DETECTIVE_BOARD_EVIDENCE_PHOTO, DETECTIVE_BOARD_EVIDENCE_PAPER, DETECTIVE_BOARD_EVIDENCE_ITEM, DETECTIVE_BOARD_EVIDENCE_NOTE)))
+					evidence_type = DETECTIVE_BOARD_EVIDENCE_NOTE
+
+				var/obj/item/evidence_item
+				if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO && notices < notice_limit && length(saved_evidence["photo_save_data"]))
+					try
+						var/savefile/photo_save = get_dummy_savefile()
+						photo_save.ImportText("/", saved_evidence["photo_save_data"])
+						var/icon/photo_image
+						photo_save["photo"] >> photo_image
+						if(isicon(photo_image))
+							var/obj/item/photo/photo = new(src)
+							var/photo_name = sanitizeSafe(saved_evidence["photo_name"], MAX_NAME_LEN, FALSE)
+							if(length(photo_name))
+								photo.name = photo_name
+							photo.picture_desc = sanitizeSafe(saved_evidence["photo_description"], 512, FALSE)
+							photo.photo_size = isnum(saved_evidence["photo_size"]) ? clamp(saved_evidence["photo_size"], 1, 7) : 3
+							photo.scribble = sanitizeSafe(saved_evidence["photo_scribble"], 128, FALSE)
+							photo.time_taken = sanitizeSafe(saved_evidence["photo_time_taken"], 64, FALSE)
+							photo.location_taken = sanitizeSafe(saved_evidence["photo_location_taken"], 128, FALSE)
+							photo.taken_by = sanitizeSafe(saved_evidence["photo_taken_by"], MAX_NAME_LEN, FALSE)
+							photo.caption = sanitizeSafe(saved_evidence["photo_caption"], MAX_NAME_LEN, FALSE)
+							photo.img = photo_image
+
+							var/icon/small_image = icon(photo_image)
+							var/icon/tiny_image = icon(photo_image)
+							var/icon/photo_item_icon = icon('icons/obj/bureaucracy.dmi', "photo")
+							var/icon/photo_tiny_icon = icon('icons/obj/bureaucracy.dmi', "photo")
+							small_image.Scale(8, 8)
+							tiny_image.Scale(4, 4)
+							photo_item_icon.Blend(small_image, ICON_OVERLAY, 10, 13)
+							photo_tiny_icon.Blend(tiny_image, ICON_OVERLAY, 12, 19)
+							photo.icon = photo_item_icon
+							photo.tiny = photo_tiny_icon
+							evidence_item = photo
+							notices++
+					catch
+						// Keep the visual-only card below if legacy or malformed icon data cannot be restored.
+				else if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER && notices < notice_limit)
+					var/obj/item/paper/paper = new(src)
+					var/paper_name = sanitizeSafe(saved_evidence["paper_name"], MAX_NAME_LEN, FALSE)
+					if(!length(paper_name))
+						paper_name = evidence_name
+					paper.set_content(paper_name, saved_evidence["paper_text"], adddefaultfont = FALSE)
+					evidence_item = paper
+					notices++
+				else if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER)
+					evidence_type = DETECTIVE_BOARD_EVIDENCE_NOTE
+
+				var/datum/detective_board_evidence/evidence = new(evidence_name, evidence_description, evidence_item, evidence_type)
+				evidence.x = clamp(saved_evidence["x"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
+				evidence.y = clamp(saved_evidence["y"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
+				var/evidence_color = saved_evidence["card_color"]
+				if(evidence_color in card_colors)
+					evidence.card_color = evidence_color
+				evidence.evidence_tag = sanitizeSafe(saved_evidence["tag"], 32, FALSE)
+				evidence.group_id = saved_evidence["group_id"]
+				if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO || evidence_type == DETECTIVE_BOARD_EVIDENCE_ITEM)
+					evidence.icon_data = saved_evidence["icon_data"]
+				board_case.evidence += evidence
+
+		var/list/saved_connections = saved_case["connections"]
+		if(islist(saved_connections))
+			for(var/list/saved_connection in saved_connections)
+				if(!islist(saved_connection))
+					continue
+				var/from_index = saved_connection["from"]
+				var/to_index = saved_connection["to"]
+				if(!isnum(from_index) || !isnum(to_index) || from_index < 1 || to_index < 1 || from_index > length(board_case.evidence) || to_index > length(board_case.evidence) || from_index == to_index)
+					continue
+				var/datum/detective_board_evidence/from_evidence = board_case.evidence[from_index]
+				var/datum/detective_board_evidence/to_evidence = board_case.evidence[to_index]
+				if(to_evidence in from_evidence.connections)
+					continue
+				from_evidence.connections += to_evidence
+				to_evidence.connections += from_evidence
+				var/connection_color = saved_connection["color"]
+				if(!(connection_color in string_colors))
+					connection_color = "red"
+				from_evidence.connection_colors[REF(to_evidence)] = connection_color
+				to_evidence.connection_colors[REF(from_evidence)] = connection_color
+				var/connection_label = sanitizeSafe(saved_connection["label"], 64, FALSE)
+				if(length(connection_label))
+					from_evidence.connection_labels[REF(to_evidence)] = connection_label
+					to_evidence.connection_labels[REF(from_evidence)] = connection_label
+
+		var/list/saved_regions = saved_case["regions"]
+		if(islist(saved_regions))
+			for(var/list/saved_region in saved_regions)
+				if(length(board_case.regions) >= DETECTIVE_BOARD_MAX_REGIONS_PER_CASE || !islist(saved_region))
+					break
+				var/region_name = sanitizeSafe(saved_region["name"], MAX_NAME_LEN, FALSE)
+				if(!length(region_name))
+					region_name = "Region"
+				var/region_color = saved_region["color"]
+				if(!(region_color in board_colors))
+					region_color = "blue"
+				var/datum/detective_board_region/region = new(region_name, region_color)
+				region.x = clamp(saved_region["x"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
+				region.y = clamp(saved_region["y"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
+				region.width = clamp(saved_region["width"], 180, 900)
+				region.height = clamp(saved_region["height"], 120, 700)
+				board_case.regions += region
+
+		var/list/saved_labels = saved_case["labels"]
+		if(islist(saved_labels))
+			for(var/list/saved_label in saved_labels)
+				if(length(board_case.labels) >= DETECTIVE_BOARD_MAX_LABELS_PER_CASE || !islist(saved_label))
+					break
+				var/label_text = sanitizeSafe(saved_label["text"], MAX_NAME_LEN, FALSE)
+				if(!length(label_text))
+					continue
+				var/label_color = saved_label["color"]
+				if(!(label_color in board_colors))
+					label_color = "red"
+				var/datum/detective_board_label/board_label = new(label_text, label_color)
+				board_label.x = clamp(saved_label["x"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
+				board_label.y = clamp(saved_label["y"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
+				board_case.labels += board_label
+
+	if(length(cases))
+		var/saved_current_case = content["current_case"]
+		current_case = isnum(saved_current_case) ? clamp(saved_current_case, 1, length(cases)) : 1
+	update_icon()
+
+/singleton/persistent_type/generic/caseboard/finalization_hook()
+	for(var/obj/structure/noticeboard/caseboard/board in GLOB.persistent_caseboards)
+		if(QDELETED(board) || !board.persistence_id || !board.persistence_dirty)
+			continue
+		SSpersistence.genericSave(/singleton/persistent_type/generic/caseboard, board.serialize_persistent_contents(), board.persistence_id, DETECTIVE_BOARD_PERSISTENCE_DAYS)
+
 /obj/structure/noticeboard/caseboard/proc/pin_position(datum/detective_board_evidence/evidence)
 	return list("x" = evidence.x + 15, "y" = evidence.y + 15)
 
@@ -623,6 +930,7 @@
 	icon_state = "[base_icon][min(notices, notice_limit)]"
 
 /obj/structure/noticeboard/caseboard/Destroy()
+	GLOB.persistent_caseboards -= src
 	for(var/obj/item/item in contents)
 		item.forceMove(get_turf(src))
 	QDEL_LIST(cases)
@@ -643,7 +951,7 @@
 	var/evidence_tag = ""
 	var/group_id
 	var/obj/item/item
-	/// Base64 icon snapshot used by non-consuming item evidence cards.
+	/// Base64 icon snapshot used by non-consuming item cards and persisted photos.
 	var/icon_data
 
 /datum/detective_board_evidence/New(evidence_name, evidence_description, obj/item/evidence_item, evidence_type_override)
@@ -711,6 +1019,8 @@
 #undef DETECTIVE_BOARD_EVIDENCE_PHOTO
 #undef DETECTIVE_BOARD_EVIDENCE_ITEM
 #undef DETECTIVE_BOARD_EVIDENCE_NOTE
+#undef DETECTIVE_BOARD_PERSISTENCE_DAYS
+#undef DETECTIVE_BOARD_PERSISTENCE_VERSION
 #undef DETECTIVE_BOARD_MAX_EVIDENCE_Y
 #undef DETECTIVE_BOARD_MAX_EVIDENCE_X
 #undef DETECTIVE_BOARD_MAX_EVIDENCE_PER_CASE

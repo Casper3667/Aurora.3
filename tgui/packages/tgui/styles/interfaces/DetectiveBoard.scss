@@ -88,6 +88,18 @@
   );
 }
 
+.Evidence__PinLayer {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 4;
+}
+
+.Evidence__PinSpacer {
+  width: 16px;
+  height: 16px;
+}
+
 // Keep the pin visually small while making string connections easier to land.
 .Evidence__Pin::after {
   content: '';
@@ -121,6 +133,8 @@
   -ms-user-select: none;
   text-wrap: wrap;
   position: relative;
+  transform: rotate(var(--evidence-rotation, 0deg));
+  transform-origin: 15px 15px;
   background-image: repeating-linear-gradient(
     0deg,
     rgba(0, 0, 0, 0.06) 0px,
@@ -133,7 +147,8 @@
 
 .Evidence__Box:hover {
   box-shadow: 0 8px 16px hsla(0, 0%, 0%, 0.7);
-  transform: translateY(-4px) rotate(0.5deg);
+  transform: translateY(-4px)
+    rotate(calc(var(--evidence-rotation, 0deg) + 0.5deg));
   border-color: hsl(35, 40%, 40%);
   transition: transform 0.3s ease;
 }

@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Box, Button, Flex } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
@@ -164,34 +170,40 @@ export function Evidence(props: Props) {
         }, 0);
       }}
       style={{
-        transform: dragging ? undefined : `rotate(${randomRotation}deg)`,
-        zIndex: actionsOpen ? 50 : 1,
+        zIndex: actionsOpen ? 50 : undefined,
       }}
     >
+      <div className="Evidence__PinLayer">
+        <Pin
+          evidence={evidence}
+          isConnecting={props.isConnecting}
+          onStartConnecting={(selectedEvidence, mousePosition) => {
+            setCanDrag(false);
+            props.onPinStartConnecting(selectedEvidence, mousePosition);
+          }}
+          onConnected={(selectedEvidence) => {
+            setCanDrag(true);
+            props.onPinConnected(selectedEvidence);
+          }}
+          onPinMouseUp={(selectedEvidence) => {
+            setCanDrag(true);
+            props.onPinMouseUp(selectedEvidence);
+          }}
+        />
+      </div>
       <Box
         className={`Evidence__Box Evidence__Box--${evidence.type} Evidence__Box--color-${evidence.card_color}`}
+        style={
+          {
+            '--evidence-rotation': dragging
+              ? '0deg'
+              : `${randomRotation}deg`,
+          } as CSSProperties
+        }
       >
         <Flex justify="space-between" mt={0.5} align="center">
           <Flex.Item>
-            <Pin
-              evidence={evidence}
-              isConnecting={props.isConnecting}
-              onStartConnecting={(selectedEvidence, mousePosition) => {
-                setCanDrag(false);
-                props.onPinStartConnecting(
-                  selectedEvidence,
-                  mousePosition,
-                );
-              }}
-              onConnected={(selectedEvidence) => {
-                setCanDrag(true);
-                props.onPinConnected(selectedEvidence);
-              }}
-              onPinMouseUp={(selectedEvidence) => {
-                setCanDrag(true);
-                props.onPinMouseUp(selectedEvidence);
-              }}
-            />
+            <div className="Evidence__PinSpacer" />
             <Button
               icon={props.selected ? 'check-square-o' : 'square-o'}
               iconColor="black"

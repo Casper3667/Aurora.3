@@ -34,7 +34,7 @@ const evidencePinPosition = (evidence: DataEvidence) =>
   pinPosition({ x: evidence.x, y: evidence.y });
 
 export function DetectiveBoard() {
-  const { act, data } = useBackend<Data>();
+  const { act, data, suspended } = useBackend<Data>();
   const { cases, current_case, string_colors = ['red'] } = data;
   const activeCase = cases[current_case - 1];
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -62,21 +62,29 @@ export function DetectiveBoard() {
     setConnectingEvidence(null);
     setPendingConnection(null);
     setSelectedEvidenceRefs([]);
-    window.setTimeout(() => {
+  }, [current_case]);
+
+  useEffect(() => {
+    if (suspended) {
+      return;
+    }
+    const centerTimer = window.setTimeout(() => {
       const viewport = viewportRef.current;
-      if (!viewport) {
+      const scaledSurface = surfaceRef.current?.parentElement;
+      if (!viewport || !scaledSurface) {
         return;
       }
       viewport.scrollLeft = Math.max(
         0,
-        (viewport.scrollWidth - viewport.clientWidth) / 2,
+        (scaledSurface.offsetWidth - viewport.clientWidth) / 2,
       );
       viewport.scrollTop = Math.max(
         0,
-        (viewport.scrollHeight - viewport.clientHeight) / 2,
+        (scaledSurface.offsetHeight - viewport.clientHeight) / 2,
       );
     }, 0);
-  }, [current_case]);
+    return () => window.clearTimeout(centerTimer);
+  }, [current_case, suspended]);
 
   useEffect(() => {
     setConnections(activeCase?.connections || []);
@@ -409,13 +417,13 @@ export function DetectiveBoard() {
                 <Connections
                   lineWidth={5}
                   connections={[pendingConnection]}
-                  zLayer={1}
+                  zLayer={3}
                 />
               )}
               <Connections
                 lineWidth={5}
                 connections={connections}
-                zLayer={1}
+                zLayer={3}
                 onConnectionClick={removeConnection}
                 onConnectionLabelClick={editConnectionLabel}
               />
