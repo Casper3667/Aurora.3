@@ -5,6 +5,7 @@ import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import {
   type Connection,
+  ConnectionStyle,
   Connections,
   type Coordinates,
 } from '../common/Connections';
@@ -22,8 +23,8 @@ type Data = {
 };
 
 const PIN_OFFSET = 15;
-const BOARD_WIDTH = 1600;
-const BOARD_HEIGHT = 1200;
+const BOARD_WIDTH = 3200;
+const BOARD_HEIGHT = 2400;
 
 const pinPosition = (position: Coordinates): Coordinates => ({
   x: position.x + PIN_OFFSET,
@@ -45,9 +46,14 @@ export function DetectiveBoard() {
     scrollLeft: number;
     scrollTop: number;
   } | null>(null);
+  const panDidMove = useRef(false);
   const [isPanning, setIsPanning] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [stringColor, setStringColor] = useState('red');
+  const [hoveredEvidenceRef, setHoveredEvidenceRef] = useState<string | null>(
+    null,
+  );
   const [selectedEvidenceRefs, setSelectedEvidenceRefs] = useState<string[]>([]);
   const [connectingEvidence, setConnectingEvidence] =
     useState<DataEvidence | null>(null);
@@ -61,6 +67,7 @@ export function DetectiveBoard() {
     setConnections(activeCase?.connections || []);
     setConnectingEvidence(null);
     setPendingConnection(null);
+    setHoveredEvidenceRef(null);
     setSelectedEvidenceRefs([]);
   }, [current_case]);
 
@@ -99,6 +106,12 @@ export function DetectiveBoard() {
       const start = panStart.current;
       if (!viewport || !start) {
         return;
+      }
+      if (
+        Math.abs(event.clientX - start.mouseX) > 3 ||
+        Math.abs(event.clientY - start.mouseY) > 3
+      ) {
+        panDidMove.current = true;
       }
       viewport.scrollLeft = start.scrollLeft - (event.clientX - start.mouseX);
       viewport.scrollTop = start.scrollTop - (event.clientY - start.mouseY);
@@ -182,6 +195,9 @@ export function DetectiveBoard() {
   };
 
   const removeEvidence = (evidence: DataEvidence) => {
+    setHoveredEvidenceRef((currentRef) =>
+      currentRef === evidence.ref ? null : currentRef,
+    );
     const pin = evidencePinPosition(evidence);
     setConnections((oldConnections) =>
       oldConnections.filter(
@@ -277,81 +293,121 @@ export function DetectiveBoard() {
     };
   };
 
+  const togglePreviewOnly = () => {
+    const nextPreviewOnly = !previewOnly;
+    setPreviewOnly(nextPreviewOnly);
+    panStart.current = null;
+    setIsPanning(false);
+    if (nextPreviewOnly) {
+      setConnectingEvidence(null);
+      setPendingConnection(null);
+      setSelectedEvidenceRefs([]);
+    }
+  };
+
   return (
     <Window width={1200} height={800}>
       <Window.Content>
         {cases.length ? (
           <>
             <Box className="Board__Header">
-              <BoardTabs />
+              <BoardTabs previewOnly={previewOnly} />
               <Box className="Board__Controls">
                 <Button
-                  icon="sticky-note"
-                  tooltip="Add a freeform note"
-                  onClick={() => act('add_note', getVisibleCenter())}
-                />
-                <Button
-                  icon="camera"
-                  tooltip="Add the held item as a snapshot card"
-                  onClick={() => act('add_held_evidence', getVisibleCenter())}
-                />
-                <Button
-                  icon="square"
-                  tooltip="Add a colored region"
-                  onClick={() => {
-                    const center = getVisibleCenter();
-                    act('add_region', {
-                      x: typeof center.x === 'number' ? center.x - 80 : undefined,
-                      y: typeof center.y === 'number' ? center.y - 30 : undefined,
-                    });
-                  }}
-                />
-                <Button
-                  icon="heading"
-                  tooltip="Add a section heading"
-                  onClick={() => act('add_section_label', getVisibleCenter())}
-                />
-                {selectedEvidence.length >= 1 && (
-                  <Button
-                    icon="unlink"
-                    tooltip="Ungroup selected evidence"
-                    onClick={() =>
-                      act('ungroup_evidence', {
-                        evidence_refs: selectedEvidenceRefs.join(','),
-                      })
-                    }
-                  />
-                )}
-                {selectedEvidence.length >= 2 && (
-                  <Button
-                    icon="object-group"
-                    tooltip="Group selected evidence"
-                    onClick={() =>
-                      act('group_evidence', {
-                        evidence_refs: selectedEvidenceRefs.join(','),
-                      })
-                    }
-                  />
-                )}
-                <Box className="Board__StringColors">
-                  {string_colors.map((color) => (
+                  icon={previewOnly ? 'eye-slash' : 'eye'}
+                  color={previewOnly ? 'good' : undefined}
+                  tooltip={
+                    previewOnly
+                      ? 'Leave preview-only mode'
+                      : 'Preview without changing the board'
+                  }
+                  onClick={togglePreviewOnly}
+                >
+                  Preview
+                </Button>
+                {!previewOnly && (
+                  <>
                     <Button
-                      key={color}
-                      className="Board__ColorButton"
-                      color={color}
-                      icon={color === stringColor ? 'check' : undefined}
-                      tooltip={`${color} string`}
-                      onClick={() => setStringColor(color)}
-                    >
-                      {color === stringColor ? undefined : '\u00a0'}
-                    </Button>
-                  ))}
-                </Box>
+                      icon="sticky-note"
+                      tooltip="Add a freeform note"
+                      onClick={() => act('add_note', getVisibleCenter())}
+                    />
+                    <Button
+                      icon="camera"
+                      tooltip="Add the held item as a snapshot card"
+                      onClick={() =>
+                        act('add_held_evidence', getVisibleCenter())
+                      }
+                    />
+                    <Button
+                      icon="square"
+                      tooltip="Add a colored region"
+                      onClick={() => {
+                        const center = getVisibleCenter();
+                        act('add_region', {
+                          x:
+                            typeof center.x === 'number'
+                              ? center.x - 80
+                              : undefined,
+                          y:
+                            typeof center.y === 'number'
+                              ? center.y - 30
+                              : undefined,
+                        });
+                      }}
+                    />
+                    <Button
+                      icon="heading"
+                      tooltip="Add a section heading"
+                      onClick={() =>
+                        act('add_section_label', getVisibleCenter())
+                      }
+                    />
+                    {selectedEvidence.length >= 1 && (
+                      <Button
+                        icon="unlink"
+                        tooltip="Ungroup selected evidence"
+                        onClick={() =>
+                          act('ungroup_evidence', {
+                            evidence_refs: selectedEvidenceRefs.join(','),
+                          })
+                        }
+                      />
+                    )}
+                    {selectedEvidence.length >= 2 && (
+                      <Button
+                        icon="object-group"
+                        tooltip="Group selected evidence"
+                        onClick={() =>
+                          act('group_evidence', {
+                            evidence_refs: selectedEvidenceRefs.join(','),
+                          })
+                        }
+                      />
+                    )}
+                    <Box className="Board__StringColors">
+                      {string_colors.map((color) => (
+                        <Button
+                          key={color}
+                          className="Board__ColorButton"
+                          color={color}
+                          icon={color === stringColor ? 'check' : undefined}
+                          tooltip={`${color} string`}
+                          onClick={() => setStringColor(color)}
+                        >
+                          {color === stringColor ? undefined : '\u00a0'}
+                        </Button>
+                      ))}
+                    </Box>
+                  </>
+                )}
                 <Button
                   icon="minus"
                   tooltip="Zoom out"
                   disabled={zoom <= 0.5}
-                  onClick={() => setZoom((oldZoom) => Math.max(0.5, oldZoom - 0.25))}
+                  onClick={() =>
+                    setZoom((oldZoom) => Math.max(0.5, oldZoom - 0.25))
+                  }
                 />
                 <Button
                   tooltip="Reset zoom"
@@ -363,7 +419,9 @@ export function DetectiveBoard() {
                   icon="plus"
                   tooltip="Zoom in"
                   disabled={zoom >= 1.5}
-                  onClick={() => setZoom((oldZoom) => Math.min(1.5, oldZoom + 0.25))}
+                  onClick={() =>
+                    setZoom((oldZoom) => Math.min(1.5, oldZoom + 0.25))
+                  }
                 />
               </Box>
             </Box>
@@ -380,7 +438,9 @@ export function DetectiveBoard() {
               >
                 <div
                   ref={surfaceRef}
-                  className="Board__Content"
+                  className={`Board__Content${
+                    previewOnly ? ' Board__Content--preview' : ''
+                  }`}
                   style={{
                     width: `${BOARD_WIDTH}px`,
                     height: `${BOARD_HEIGHT}px`,
@@ -388,15 +448,24 @@ export function DetectiveBoard() {
                     transformOrigin: 'top left',
                   }}
                   onMouseDown={(event) => {
-                    if (event.target !== event.currentTarget) {
+                    const clickedRegionBackground = (
+                      event.target as HTMLElement
+                    ).classList?.contains('BoardRegion');
+                    if (
+                      !previewOnly &&
+                      event.target !== event.currentTarget &&
+                      !clickedRegionBackground
+                    ) {
                       return;
                     }
+                    window.getSelection()?.removeAllRanges();
                     setPendingConnection(null);
                     setConnectingEvidence(null);
                     const viewport = viewportRef.current;
                     if (!viewport) {
                       return;
                     }
+                    panDidMove.current = false;
                     panStart.current = {
                       mouseX: event.clientX,
                       mouseY: event.clientY,
@@ -407,42 +476,65 @@ export function DetectiveBoard() {
                     event.preventDefault();
                   }}
                 >
-              {activeCase?.regions.map((region) => (
-                <BoardRegion key={region.ref} region={region} zoom={zoom} />
-              ))}
-              {activeCase?.labels.map((label) => (
-                <SectionLabel key={label.ref} label={label} zoom={zoom} />
-              ))}
-              {pendingConnection && (
-                <Connections
-                  lineWidth={5}
-                  connections={[pendingConnection]}
-                  zLayer={3}
-                />
-              )}
-              <Connections
-                lineWidth={5}
-                connections={connections}
-                zLayer={3}
-                onConnectionClick={removeConnection}
-                onConnectionLabelClick={editConnectionLabel}
-              />
-              {activeCase?.evidences.map((evidence) => (
-                <Evidence
-                  key={evidence.ref}
-                  evidence={evidence}
-                  caseRef={activeCase.ref}
-                  isConnecting={!!connectingEvidence}
-                  zoom={zoom}
-                  selected={selectedEvidenceRefs.includes(evidence.ref)}
-                  onToggleSelected={toggleEvidenceSelected}
-                  onEvidenceRemoved={removeEvidence}
-                  onMoving={moveEvidence}
-                  onPinConnected={() => undefined}
-                  onPinMouseUp={finishConnecting}
-                  onPinStartConnecting={startConnecting}
-                />
-              ))}
+                  {activeCase?.regions.map((region) => (
+                    <BoardRegion key={region.ref} region={region} zoom={zoom} />
+                  ))}
+                  {activeCase?.labels.map((label) => (
+                    <SectionLabel key={label.ref} label={label} zoom={zoom} />
+                  ))}
+                  {pendingConnection && (
+                    <Connections
+                      lineWidth={5}
+                      connections={[pendingConnection]}
+                      zLayer={3}
+                      opacity={hoveredEvidenceRef ? 0.18 : 1}
+                      defaultStyle={ConnectionStyle.STRAIGHT}
+                    />
+                  )}
+                  <Connections
+                    lineWidth={5}
+                    connections={connections}
+                    zLayer={3}
+                    opacity={hoveredEvidenceRef ? 0.18 : 1}
+                    defaultStyle={ConnectionStyle.STRAIGHT}
+                    onConnectionClick={
+                      hoveredEvidenceRef || previewOnly
+                        ? undefined
+                        : removeConnection
+                    }
+                    onConnectionLabelClick={
+                      hoveredEvidenceRef || previewOnly
+                        ? undefined
+                        : editConnectionLabel
+                    }
+                  />
+                  {activeCase?.evidences.map((evidence) => (
+                    <Evidence
+                      key={evidence.ref}
+                      evidence={evidence}
+                      caseRef={activeCase.ref}
+                      isConnecting={!!connectingEvidence}
+                      zoom={zoom}
+                      previewOnly={previewOnly}
+                      isBoardPanGesture={() => panDidMove.current}
+                      selected={selectedEvidenceRefs.includes(evidence.ref)}
+                      onToggleSelected={toggleEvidenceSelected}
+                      onHoverChange={(hoveredEvidence, hovered) =>
+                        setHoveredEvidenceRef((currentRef) =>
+                          hovered
+                            ? hoveredEvidence.ref
+                            : currentRef === hoveredEvidence.ref
+                              ? null
+                              : currentRef,
+                        )
+                      }
+                      onEvidenceRemoved={removeEvidence}
+                      onMoving={moveEvidence}
+                      onPinConnected={() => undefined}
+                      onPinMouseUp={finishConnecting}
+                      onPinStartConnecting={startConnecting}
+                    />
+                  ))}
                 </div>
               </div>
             </div>

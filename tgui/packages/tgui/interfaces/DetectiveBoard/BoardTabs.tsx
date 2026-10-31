@@ -32,7 +32,7 @@ function BoardTab(props: TabProps) {
   );
 }
 
-export function BoardTabs() {
+export function BoardTabs({ previewOnly }: { previewOnly: boolean }) {
   const { act, data } = useBackend<Data>();
   const { cases, current_case } = data;
 
@@ -46,7 +46,7 @@ export function BoardTabs() {
           onClick={() => act('set_case', { case: index + 1 })}
         >
           <span className="BoardTab__Text">{boardCase.name}</span>
-          {current_case - 1 === index && (
+          {current_case - 1 === index && !previewOnly && (
             <>
               <Button
                 color="transparent"
@@ -74,12 +74,14 @@ export function BoardTabs() {
           )}
         </BoardTab>
       ))}
-      <Button
-        color="transparent"
-        icon="plus"
-        tooltip="Add case"
-        onClick={() => act('add_case')}
-      />
+      {!previewOnly && (
+        <Button
+          color="transparent"
+          icon="plus"
+          tooltip="Add case"
+          onClick={() => act('add_case')}
+        />
+      )}
     </Box>
   );
 }

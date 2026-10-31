@@ -2,14 +2,17 @@
 #define DETECTIVE_BOARD_MAX_EVIDENCE_PER_CASE 40
 #define DETECTIVE_BOARD_MAX_REGIONS_PER_CASE 12
 #define DETECTIVE_BOARD_MAX_LABELS_PER_CASE 20
-#define DETECTIVE_BOARD_MAX_EVIDENCE_X 1300
-#define DETECTIVE_BOARD_MAX_EVIDENCE_Y 1000
+#define DETECTIVE_BOARD_MAX_EVIDENCE_X 2600
+#define DETECTIVE_BOARD_MAX_EVIDENCE_Y 2000
+#define DETECTIVE_BOARD_MAX_REGION_WIDTH 1800
+#define DETECTIVE_BOARD_MAX_REGION_HEIGHT 1400
 
 #define DETECTIVE_BOARD_EVIDENCE_PHOTO "photo"
 #define DETECTIVE_BOARD_EVIDENCE_PAPER "paper"
 #define DETECTIVE_BOARD_EVIDENCE_ITEM "item"
 #define DETECTIVE_BOARD_EVIDENCE_NOTE "note"
-#define DETECTIVE_BOARD_PERSISTENCE_VERSION 1
+#define DETECTIVE_BOARD_LEGACY_SIZE_VERSION 1
+#define DETECTIVE_BOARD_PERSISTENCE_VERSION 2
 #define DETECTIVE_BOARD_PERSISTENCE_DAYS 30
 
 GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/caseboard)
@@ -482,8 +485,8 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 			if(region)
 				region.x = clamp(text2num(params["x"]), 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
 				region.y = clamp(text2num(params["y"]), 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
-				region.width = clamp(text2num(params["width"]), 180, 900)
-				region.height = clamp(text2num(params["height"]), 120, 700)
+				region.width = clamp(text2num(params["width"]), 180, DETECTIVE_BOARD_MAX_REGION_WIDTH)
+				region.height = clamp(text2num(params["height"]), 120, DETECTIVE_BOARD_MAX_REGION_HEIGHT)
 				return TRUE
 
 		if("remove_region")
@@ -732,8 +735,10 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 	if(!stored_board || !islist(stored_board.content))
 		return
 	var/list/content = stored_board.content
-	if(content["version"] != DETECTIVE_BOARD_PERSISTENCE_VERSION || !islist(content["cases"]))
+	var/persistence_version = content["version"]
+	if(!(persistence_version in list(DETECTIVE_BOARD_LEGACY_SIZE_VERSION, DETECTIVE_BOARD_PERSISTENCE_VERSION)) || !islist(content["cases"]))
 		return
+	var/coordinate_scale = persistence_version == DETECTIVE_BOARD_LEGACY_SIZE_VERSION ? 2 : 1
 
 	var/list/saved_cases = content["cases"]
 	for(var/list/saved_case in saved_cases)
@@ -812,8 +817,8 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 					evidence_type = DETECTIVE_BOARD_EVIDENCE_NOTE
 
 				var/datum/detective_board_evidence/evidence = new(evidence_name, evidence_description, evidence_item, evidence_type)
-				evidence.x = clamp(saved_evidence["x"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
-				evidence.y = clamp(saved_evidence["y"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
+				evidence.x = clamp(saved_evidence["x"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
+				evidence.y = clamp(saved_evidence["y"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
 				var/evidence_color = saved_evidence["card_color"]
 				if(evidence_color in card_colors)
 					evidence.card_color = evidence_color
@@ -860,10 +865,10 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 				if(!(region_color in board_colors))
 					region_color = "blue"
 				var/datum/detective_board_region/region = new(region_name, region_color)
-				region.x = clamp(saved_region["x"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
-				region.y = clamp(saved_region["y"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
-				region.width = clamp(saved_region["width"], 180, 900)
-				region.height = clamp(saved_region["height"], 120, 700)
+				region.x = clamp(saved_region["x"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
+				region.y = clamp(saved_region["y"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
+				region.width = clamp(saved_region["width"] * coordinate_scale, 180, DETECTIVE_BOARD_MAX_REGION_WIDTH)
+				region.height = clamp(saved_region["height"] * coordinate_scale, 120, DETECTIVE_BOARD_MAX_REGION_HEIGHT)
 				board_case.regions += region
 
 		var/list/saved_labels = saved_case["labels"]
@@ -878,8 +883,8 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 				if(!(label_color in board_colors))
 					label_color = "red"
 				var/datum/detective_board_label/board_label = new(label_text, label_color)
-				board_label.x = clamp(saved_label["x"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
-				board_label.y = clamp(saved_label["y"], 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
+				board_label.x = clamp(saved_label["x"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
+				board_label.y = clamp(saved_label["y"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_Y)
 				board_case.labels += board_label
 
 	if(length(cases))
@@ -1021,6 +1026,9 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 #undef DETECTIVE_BOARD_EVIDENCE_NOTE
 #undef DETECTIVE_BOARD_PERSISTENCE_DAYS
 #undef DETECTIVE_BOARD_PERSISTENCE_VERSION
+#undef DETECTIVE_BOARD_LEGACY_SIZE_VERSION
+#undef DETECTIVE_BOARD_MAX_REGION_HEIGHT
+#undef DETECTIVE_BOARD_MAX_REGION_WIDTH
 #undef DETECTIVE_BOARD_MAX_EVIDENCE_Y
 #undef DETECTIVE_BOARD_MAX_EVIDENCE_X
 #undef DETECTIVE_BOARD_MAX_EVIDENCE_PER_CASE

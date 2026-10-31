@@ -103,7 +103,6 @@ export function BoardRegion({ region, zoom }: Props) {
         width: `${geometry.width}px`,
         height: `${geometry.height}px`,
       }}
-      onMouseDown={(event) => event.stopPropagation()}
     >
       <div
         className="BoardRegion__Header"

@@ -5,6 +5,7 @@ import { CSS_COLORS } from '../../constants';
 const SVG_CURVE_INTENSITY = 64;
 
 export enum ConnectionStyle {
+  STRAIGHT = 'straight',
   CURVE = 'curve',
   SUBWAY = 'subway',
   SUBWAY_SHARP = 'subway sharp',
@@ -31,6 +32,8 @@ type Props = {
   connections: Connection[];
   zLayer?: number;
   lineWidth?: number;
+  opacity?: number;
+  defaultStyle?: ConnectionStyle;
   onConnectionClick?: (connection: Connection) => void;
   onConnectionLabelClick?: (connection: Connection) => void;
 };
@@ -40,6 +43,8 @@ export function Connections(props: Props) {
     connections,
     zLayer = -1,
     lineWidth = 2,
+    opacity = 1,
+    defaultStyle = ConnectionStyle.CURVE,
     onConnectionClick,
     onConnectionLabelClick,
   } = props;
@@ -56,6 +61,8 @@ export function Connections(props: Props) {
         pointerEvents: 'none',
         zIndex: zLayer,
         overflow: 'visible',
+        opacity,
+        transition: 'opacity 120ms ease',
       }}
     >
       {connections.map((connection, index) => {
@@ -65,7 +72,7 @@ export function Connections(props: Props) {
         }
 
         const color = connection.color || 'blue';
-        const style = connection.style || ConnectionStyle.CURVE;
+        const style = connection.style || defaultStyle;
         const label = connection.label || '';
         const labelWidth = Math.max(24, label.length * 7 + 12);
         const labelX = (from.x + to.x) / 2;
@@ -73,6 +80,9 @@ export function Connections(props: Props) {
         let path = `M ${from.x} ${from.y}`;
 
         switch (style) {
+          case ConnectionStyle.STRAIGHT:
+            path += ` L ${to.x} ${to.y}`;
+            break;
           case ConnectionStyle.CURVE:
             path += ` C ${from.x + SVG_CURVE_INTENSITY},${from.y}`;
             path += ` ${to.x - SVG_CURVE_INTENSITY},${to.y} ${to.x},${to.y}`;
@@ -122,15 +132,19 @@ export function Connections(props: Props) {
               strokeWidth={lineWidth}
               pointerEvents="none"
             />
-            {onConnectionLabelClick && (
+            {(onConnectionLabelClick || label) && (
               <g
                 transform={`translate(${labelX}, ${labelY})`}
-                pointerEvents="all"
-                cursor="pointer"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onConnectionLabelClick(connection);
-                }}
+                pointerEvents={onConnectionLabelClick ? 'all' : 'none'}
+                cursor={onConnectionLabelClick ? 'pointer' : undefined}
+                onClick={
+                  onConnectionLabelClick
+                    ? (event) => {
+                        event.stopPropagation();
+                        onConnectionLabelClick(connection);
+                      }
+                    : undefined
+                }
               >
                 <rect
                   x={-labelWidth / 2}

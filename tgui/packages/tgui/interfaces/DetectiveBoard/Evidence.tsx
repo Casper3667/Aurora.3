@@ -17,8 +17,11 @@ type Props = {
   evidence: DataEvidence;
   isConnecting: boolean;
   zoom: number;
+  previewOnly: boolean;
+  isBoardPanGesture: () => boolean;
   selected: boolean;
   onToggleSelected: EvidenceFn;
+  onHoverChange: (evidence: DataEvidence, hovered: boolean) => void;
   onEvidenceRemoved: EvidenceFn;
   onMoving: (evidence: DataEvidence, position: Coordinates) => void;
   onPinConnected: EvidenceFn;
@@ -60,7 +63,22 @@ export function Evidence(props: Props) {
     return () => window.removeEventListener('mousedown', closeActions);
   }, [actionsOpen]);
 
+  useEffect(() => {
+    if (!props.previewOnly) {
+      return;
+    }
+    setDragging(false);
+    setCanDrag(true);
+    setActionsOpen(false);
+    setLastMousePosition(null);
+    didDrag.current = false;
+    dragStartMousePosition.current = null;
+  }, [props.previewOnly]);
+
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (props.previewOnly) {
+      return;
+    }
     if (props.isConnecting) {
       event.stopPropagation();
       return;
@@ -157,6 +175,8 @@ export function Evidence(props: Props) {
       position="absolute"
       left={`${dragPosition.x}px`}
       top={`${dragPosition.y}px`}
+      onMouseEnter={() => props.onHoverChange(evidence, true)}
+      onMouseLeave={() => props.onHoverChange(evidence, false)}
       onMouseDown={handleMouseDown}
       onMouseUp={(event) => {
         if (!props.isConnecting) {
@@ -173,7 +193,9 @@ export function Evidence(props: Props) {
         zIndex: actionsOpen ? 50 : undefined,
       }}
     >
-      <div className="Evidence__PinLayer">
+      <div
+        className={`Evidence__PinLayer${props.previewOnly ? ' Evidence__PinLayer--preview' : ''}`}
+      >
         <Pin
           evidence={evidence}
           isConnecting={props.isConnecting}
@@ -204,17 +226,19 @@ export function Evidence(props: Props) {
         <Flex justify="space-between" mt={0.5} align="center">
           <Flex.Item>
             <div className="Evidence__PinSpacer" />
-            <Button
-              icon={props.selected ? 'check-square-o' : 'square-o'}
-              iconColor="black"
-              color="transparent"
-              tooltip={props.selected ? 'Deselect evidence' : 'Select evidence'}
-              onClick={(event) => {
-                event.stopPropagation();
-                props.onToggleSelected(evidence);
-              }}
-              onMouseDown={(event) => event.stopPropagation()}
-            />
+            {!props.previewOnly && (
+              <Button
+                icon={props.selected ? 'check-square-o' : 'square-o'}
+                iconColor="black"
+                color="transparent"
+                tooltip={props.selected ? 'Deselect evidence' : 'Select evidence'}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  props.onToggleSelected(evidence);
+                }}
+                onMouseDown={(event) => event.stopPropagation()}
+              />
+            )}
           </Flex.Item>
           <Flex.Item grow textAlign="center">
             <Box className="Evidence__Box__TextBox title">
@@ -222,18 +246,20 @@ export function Evidence(props: Props) {
             </Box>
           </Flex.Item>
           <Flex.Item className="Evidence__Actions">
-            <Button
-              icon="ellipsis-v"
-              iconColor="black"
-              color="transparent"
-              tooltip="Evidence actions"
-              onClick={(event) => {
-                event.stopPropagation();
-                setActionsOpen((open) => !open);
-              }}
-              onMouseDown={(event) => event.stopPropagation()}
-            />
-            {actionsOpen && (
+            {!props.previewOnly && (
+              <Button
+                icon="ellipsis-v"
+                iconColor="black"
+                color="transparent"
+                tooltip="Evidence actions"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setActionsOpen((open) => !open);
+                }}
+                onMouseDown={(event) => event.stopPropagation()}
+              />
+            )}
+            {!props.previewOnly && actionsOpen && (
               <div
                 className="Evidence__ActionsMenu"
                 onMouseDown={(event) => event.stopPropagation()}
@@ -306,6 +332,9 @@ export function Evidence(props: Props) {
         <Box
           onClick={(event) => {
             event.stopPropagation();
+            if (props.previewOnly && props.isBoardPanGesture()) {
+              return;
+            }
             if (didDrag.current) {
               didDrag.current = false;
               return;
