@@ -44,6 +44,11 @@
 /obj/vehicle/droppod/Move()
 	return
 
+/obj/vehicle/droppod/proc/can_operate_droppod(mob/user)
+	if(!user)
+		return FALSE
+	return !isobserver(user) || user.can_admin_interact()
+
 /obj/vehicle/droppod/attackby(obj/item/attacking_item, mob/user)
 	if(attacking_item.tool_behaviour == TOOL_WELDER && status == USED && !humanload && !passenger)
 		var/obj/item/weldingtool/W = attacking_item
@@ -64,6 +69,8 @@
 	set category = "Vehicle"
 	set name = "Open launch interface"
 
+	if(!can_operate_droppod(usr))
+		return
 	if(status == READY)
 		ui_interact(usr)
 
@@ -72,7 +79,7 @@
 	set category = "Vehicle"
 	set name = "Eject Pod"
 
-	if(!usr.canmove || usr.stat || usr.restrained())
+	if(!can_operate_droppod(usr) || !usr.canmove || usr.stat || usr.restrained())
 		return
 	unload(usr)
 
@@ -157,12 +164,14 @@
 		launchinterface()
 
 /obj/vehicle/droppod/attack_ghost(mob/user)
-	if(isobserver(user) && check_rights(R_ADMIN, FALSE, user))
+	if(can_operate_droppod(user))
 		..()
 	else // normal ghosts cannot use this
 		return
 
 /obj/vehicle/droppod/ui_interact(mob/user, var/datum/tgui/ui)
+	if(!can_operate_droppod(user))
+		return
 	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
 		ui = new(user, src, "DropPod", "Drop Pod", 400, 400)
@@ -180,7 +189,7 @@
 
 /obj/vehicle/droppod/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
-	if(.)
+	if(. || !can_operate_droppod(ui.user))
 		return
 
 	if(action == "fire")
@@ -209,7 +218,7 @@
 					)
 				A = pickweight(starboard_wing_list)
 		if(A)
-			var/mob/user = usr
+			var/mob/user = ui.user
 			if(!(user in src))
 				if(tgui_alert(user, "WARNING: You are not in the droppod! Are you sure you wish to launch?", "Launch Confirmation", list("Yes", "No")) == "No")
 					return
