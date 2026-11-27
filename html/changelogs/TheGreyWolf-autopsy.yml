@@ -1,0 +1,7 @@
+author: TheGreyWolf
+delete-after: True
+changes:
+  - bugfix: "Professional Forensics now correctly permits scanning unopened body regions with an autopsy scanner."
+  - bugfix: "Autopsy scanners distinguish different bodies with the same name and retain findings when a subject is renamed."
+  - rscadd: "Autopsy reports now include examination coverage, injury mechanisms and timelines, separate injuries before and after death, internal organ findings, regional toxicology, and editable examiner conclusions."
+  - balance: "Autopsy scanners report compatible injury mechanisms instead of identifying exact weapons with percentage probabilities."

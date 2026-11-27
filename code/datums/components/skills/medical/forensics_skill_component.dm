@@ -405,7 +405,7 @@
 
 /datum/component/skill/forensics/proc/handle_use_autopsy(mob/user, mob/living/carbon/human/target, obj/item/organ/external/limb, cancelled, require_open_limb)
 	SIGNAL_HANDLER
-	if (cancelled)
+	if (*cancelled)
 		return
 
 	if (skill_level <= SKILL_LEVEL_UNFAMILIAR)

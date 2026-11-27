@@ -376,16 +376,31 @@ INITIALIZE_IMMEDIATE(/obj/item/organ)
 		rejecting = max(rejecting - min(antiimmune, 2), 0) //fairly slow to work, don't want it to be trivial after all
 
 //Adds autopsy data for used_weapon.
-/obj/item/organ/proc/add_autopsy_data(var/used_weapon, var/damage)
-	var/datum/autopsy_data/W = autopsy_data[used_weapon]
+/obj/item/organ/proc/add_autopsy_data(var/used_weapon, var/damage, var/list/characteristics)
+	if(!length(characteristics))
+		characteristics = list("undetermined trauma")
+	// Keep different injury mechanisms separate, even when they share a damage source.
+	var/injury_key = "[used_weapon]: [english_list(characteristics)]"
+	var/datum/autopsy_data/W = autopsy_data[injury_key]
 	if(!W)
 		W = new()
 		W.weapon = used_weapon
-		autopsy_data[used_weapon] = W
+		W.characteristics = characteristics.Copy()
+		W.first_inflicted = world.time
+		autopsy_data[injury_key] = W
 
 	W.hits += 1
 	W.damage += damage
 	W.time_inflicted = world.time
+	if(!owner)
+		W.unknown_hits++
+		W.unknown_damage += damage
+	else if(owner.stat == DEAD)
+		W.postmortem_hits++
+		W.postmortem_damage += damage
+	else
+		W.antemortem_hits++
+		W.antemortem_damage += damage
 
 //Note: external organs have their own version of this proc
 /obj/item/organ/proc/take_damage(var/amount, var/silent = 0)

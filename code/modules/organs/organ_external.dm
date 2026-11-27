@@ -581,7 +581,21 @@
 			owner.emote(pick("scream", "groan"))	//getting hit on broken hand hurts
 
 	if(used_weapon)
-		add_autopsy_data("[used_weapon]", brute + burn)
+		var/list/characteristics = list()
+		if(brute > 0)
+			if(psionic)
+				characteristics += "undetermined trauma"
+			else if(bullet)
+				characteristics += "ballistic trauma"
+			else if(edge)
+				characteristics += "cutting trauma"
+			else if(sharp)
+				characteristics += "puncture trauma"
+			else
+				characteristics += "blunt trauma"
+		if(burn > 0)
+			characteristics += "burn injury"
+		add_autopsy_data("[used_weapon]", brute + burn, characteristics)
 
 	var/spillover = 0
 	if(!is_damageable(brute + burn))
