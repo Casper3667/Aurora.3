@@ -40,9 +40,11 @@
 	var/gc_details
 	var/gc_step_attempted = FALSE
 	var/gc_step_succeeded = FALSE
+	var/ut_request_source = "direct visual"
 
 /obj/effect/visual/sparks/Destroy()
 	gc_details = "Spark at deletion: life_ticks=[life_ticks], alpha=[alpha], timers=[length(_active_timers)], queued=[src in SSeffects.visuals], in_processing_snapshot=[src in SSeffects.processing_visuals], step_attempted=[gc_step_attempted], step_succeeded=[gc_step_succeeded], last_move=[last_move], position=([x],[y],[z])"
+	gc_details += ", requested_by=[ut_request_source]"
 	return ..()
 
 /obj/effect/visual/sparks/dump_harddel_info()

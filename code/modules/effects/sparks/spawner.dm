@@ -2,6 +2,9 @@
 /datum/effect_system/sparks
 	var/amount = 1 				// How many sparks should we make
 	var/list/spread = list()	// Which directions we should create sparks.
+	#ifdef UNIT_TEST
+	var/ut_request_source = "direct emitter"
+	#endif
 
 // Using the spark procs is preferred to directly instancing this.
 /datum/effect_system/sparks/New(var/atom/movable/loc, var/start_immediately = TRUE, var/amt = 1, var/list/spread_dirs = list())
@@ -26,6 +29,9 @@
 	var/total_sparks = 1
 	if (location)
 		var/obj/effect/visual/sparks/S = new(location) //Trigger one on the tile it's on
+		#ifdef UNIT_TEST
+		S.ut_request_source = ut_request_source
+		#endif
 		S.start()
 		playsound(location, SFX_SPARKS, 100, TRUE, extrarange = SHORT_RANGE_SOUND_EXTRARANGE)
 		QUEUE_VISUAL(S)	// Queue it.
@@ -40,6 +46,9 @@
 				direction = 0
 
 			S = new /obj/effect/visual/sparks(location)
+			#ifdef UNIT_TEST
+			S.ut_request_source = ut_request_source
+			#endif
 			S.start(direction)
 			QUEUE_VISUAL(S)
 			total_sparks++

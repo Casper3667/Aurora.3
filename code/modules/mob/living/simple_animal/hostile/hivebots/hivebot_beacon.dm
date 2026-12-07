@@ -231,6 +231,8 @@
 	beacon_ai?.activate()
 
 /mob/living/simple_animal/hostile/hivebotbeacon/proc/activate_beacon()
+	if(QDELETED(src) || stat != CONSCIOUS)
+		return
 	if(activated != 1)
 		if(activated == -1)
 			return
@@ -238,8 +240,12 @@
 			visible_message(SPAN_WARNING("[src] suddenly activates!"))
 			icon_state = "hivebotbeacon_raising"
 			sleep(16)
+			if(QDELETED(src) || stat != CONSCIOUS || activated != 0)
+				return
 			icon_state = "hivebotbeacon_active"
 			sleep(4)
+			if(QDELETED(src) || stat != CONSCIOUS || activated != 0)
+				return
 			activated = 1
 			warpbots()
 
@@ -288,7 +294,7 @@
 	request_ai_activation()
 
 /mob/living/simple_animal/hostile/hivebotbeacon/proc/warpbots()
-	if(activated != 1)
+	if(QDELETED(src) || stat != CONSCIOUS || activated != 1)
 		return
 
 	if(!total_hivebots_to_spawn)

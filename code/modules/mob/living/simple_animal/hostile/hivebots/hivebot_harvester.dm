@@ -4,8 +4,10 @@
 	wander = FALSE
 
 /datum/ai_holder/simple_animal/retaliate/hivebot_harvester/handle_special_strategical()
+	if(QDELETED(holder) || stance != AI_STANCE_IDLE || is_disabled())
+		return
 	var/mob/living/simple_animal/hostile/retaliate/hivebotharvester/harvester = holder
-	if(harvester.busy || (stance in AI_STANCES_COMBAT))
+	if(harvester.busy)
 		return
 	if(harvester.last_processed_turf == harvester.loc)
 		INVOKE_ASYNC(harvester, TYPE_PROC_REF(/mob/living/simple_animal/hostile/retaliate/hivebotharvester, prospect))
