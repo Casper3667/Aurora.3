@@ -59,3 +59,170 @@
 	TEST_ASSERT(!(visual.datum_flags & DF_ISPROCESSING), "Deleted spark retained its processing flag.")
 	TEST_ASSERT(!length(visual._active_timers), "Deleted spark retained its movement timer.")
 	return TEST_PASS("Deleting sparks releases both processing queues and pending movement timers.")
+
+#ifdef UNIT_TEST
+/datum/unit_test/effects_movement_references
+	name = "EFFECTS: Movement does not retain deleted temporary effects"
+	groups = list("generic", "create and destroy")
+	async = TRUE
+	var/pending_probes = 0
+
+/datum/unit_test/effects_movement_references/start_test()
+	for(var/effect_type in list(/obj/effect/visual/sparks, /obj/effect/smoke, /obj/effect/expl_particles))
+		for(var/movement in list("stationary", "Move", "step", "diagonal step", "forceMove", "spark callback"))
+			if(movement == "spark callback" && effect_type != /obj/effect/visual/sparks)
+				continue
+			var/list/result = check_references(effect_type, movement)
+			TEST_NOTICE("[effect_type] [movement]: moved=[result[1]], references before movement=[result[3]], after movement=[result[4]], after deletion=[result[2]] (expected 2), destination=[result[5]].")
+			if(!result[1])
+				TEST_FAIL("[effect_type] could not complete the [movement] movement fixture.")
+			// Immediate counts locate where a reference appears, but transient native
+			// movement references must have time to clear before declaring a leak.
+			pending_probes++
+			addtimer(CALLBACK(src, PROC_REF(probe), result[6], effect_type, movement), 1 SECOND)
+	return TRUE
+
+/datum/unit_test/effects_movement_references/proc/check_references(effect_type, movement)
+	var/turf/spawn_at = locate()
+	var/direction = movement == "diagonal step" ? NORTHEAST : NORTH
+	var/turf/destination = get_step(spawn_at, direction)
+	var/obj/effect/effect = new effect_type(spawn_at)
+	effect.ut_gc_probe_token = text_ref(effect)
+	// Avoid edge transitions and collision-dependent results on the different test maps.
+	effect.anchored = TRUE
+	effect.movement_type |= PHASING
+	var/before_movement = refcount(effect)
+	var/moved = TRUE
+	switch(movement)
+		if("Move")
+			moved = effect.Move(destination, direction)
+		if("step", "diagonal step")
+			moved = step(effect, direction)
+		if("forceMove")
+			moved = effect.forceMove(destination)
+		if("spark callback")
+			var/obj/effect/visual/sparks/spark = effect
+			moved = spark.do_step(direction)
+			spark = null
+	if(movement != "stationary")
+		moved = moved && effect.loc == destination
+	var/after_movement = refcount(effect)
+	// Do not queue or tick the spark: this isolates movement from fading and lifespan processing.
+	qdel(effect)
+	// Exactly one reference belongs to this local and one to the GC queue. Return only
+	// scalar values so the caller cannot itself keep the deleted effect alive.
+	return list(moved, refcount(effect), before_movement, after_movement, "([destination?.x],[destination?.y],[destination?.z])", effect.ut_gc_probe_token)
+
+/datum/unit_test/effects_movement_references/proc/probe(reference, expected_type, movement)
+	var/obj/effect/effect = locate(reference)
+	pending_probes--
+	if(!effect || effect.type != expected_type || effect.ut_gc_probe_token != reference)
+		TEST_NOTICE("[expected_type] [movement] [reference]: collected before delayed movement probe.")
+		return
+	var/references = refcount(effect)
+	var/expected_references = 1 + effect_gc_queue_references(effect)
+	TEST_NOTICE("[expected_type] [movement] [reference]: references one second after deletion=[references], expected=[expected_references] (probe local plus GC queue entries).")
+	if(references != expected_references)
+		TEST_FAIL("[expected_type] [movement] [reference] retained [references] references after the movement grace period; expected [expected_references].")
+
+/datum/unit_test/effects_movement_references/check_result()
+	if(pending_probes)
+		return FALSE
+	if(!reported)
+		TEST_PASS("Temporary effects release references after stationary, cardinal, diagonal, forced, and callback movement.")
+	return TRUE
+
+// Only scalar metadata survives these hooks: keeping an atom, timer, component,
+// or callee here would contaminate the reference counts we are investigating.
+/datum/unit_test/proc/effect_gc_queue_references(datum/target)
+	var/count = 0
+	// GC may temporarily retain both old and new packets while advancing queues.
+	// Count those legitimate references without making a copy of the queues.
+	for(var/queue_index in 1 to length(SSgarbage.queues))
+		var/list/queue = SSgarbage.queues[queue_index]
+		for(var/packet_index in 1 to length(queue))
+			var/list/packet = queue[packet_index]
+			if(packet[GC_QUEUE_ITEM_REF] == target)
+				count++
+	return count
+
+/obj/effect
+	var/ut_gc_created_at
+	var/ut_gc_details
+	var/ut_gc_probe_token
+
+/obj/effect/Initialize(mapload, ...)
+	ut_gc_created_at = world.time
+	return ..()
+
+/obj/effect/Destroy()
+	var/track_gc = istype(src, /obj/effect/visual/sparks) || istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles)
+	if(track_gc)
+		ut_gc_details = "Effect [text_ref(src)] [type]: age=[world.time - ut_gc_created_at], position=([x],[y],[z]), alpha=[alpha], last_move=[last_move], anchored=[anchored], timers_before=[length(_active_timers)], components_before=[length(_datum_components)]"
+	. = ..()
+	if(track_gc)
+		ut_gc_details += ", timers_after=[length(_active_timers)], components_after=[length(_datum_components)], listening_after=[length(_signal_procs)], listeners_after=[length(_listen_lookup)], contents_after=[length(contents)], vis_contents_after=[length(vis_contents)], nullspace=[isnull(loc)], processing_after=[!!(datum_flags & DF_ISPROCESSING)], references_in_destroy=[refcount(src)] (includes active Destroy stack)"
+
+/obj/effect/dump_harddel_info()
+	if(!ut_gc_details)
+		return ..()
+	if(harddel_deets_dumped)
+		return
+	harddel_deets_dumped = TRUE
+	return ut_gc_details
+
+/datum/unit_test/effects_natural_expiry
+	name = "EFFECTS: Temporary effects release references after normal expiry"
+	groups = list("generic", "create and destroy")
+	priority = 900
+	async = TRUE
+	var/pending_probes = 0
+
+/datum/unit_test/effects_natural_expiry/start_test()
+	// Nullspace prevents spark ignition and smoke interactions with other fixtures.
+	// These helpers return text references, never the objects being measured.
+	var/spark_ref = create_spark()
+	var/smoke_ref = create_effect(/obj/effect/smoke)
+	var/particle_ref = create_effect(/obj/effect/expl_particles)
+	pending_probes = 3
+	// Use timers because the create-and-destroy test blocks the async test poller
+	// while it waits for GC. Sample before the hard-delete queue can erase evidence.
+	addtimer(CALLBACK(src, PROC_REF(probe), spark_ref, /obj/effect/visual/sparks), 3 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(probe), particle_ref, /obj/effect/expl_particles), 3 SECONDS)
+	addtimer(CALLBACK(src, PROC_REF(probe), smoke_ref, /obj/effect/smoke), 14 SECONDS)
+	return TRUE
+
+/datum/unit_test/effects_natural_expiry/proc/create_spark()
+	var/obj/effect/visual/sparks/spark = new()
+	spark.ut_gc_probe_token = text_ref(spark)
+	QUEUE_VISUAL(spark)
+	return spark.ut_gc_probe_token
+
+/datum/unit_test/effects_natural_expiry/proc/create_effect(effect_type)
+	var/obj/effect/effect = new effect_type()
+	effect.ut_gc_probe_token = text_ref(effect)
+	return effect.ut_gc_probe_token
+
+/datum/unit_test/effects_natural_expiry/proc/probe(reference, expected_type)
+	var/obj/effect/effect = locate(reference)
+	pending_probes--
+	// An unrelated instance can reuse the same BYOND ref after collection.
+	if(!effect || effect.type != expected_type || effect.ut_gc_probe_token != reference)
+		TEST_NOTICE("[expected_type] [reference]: no matching instance remains after normal expiry.")
+		return
+	var/references = refcount(effect)
+	var/expected_references = 1 + effect_gc_queue_references(effect)
+	TEST_NOTICE("[expected_type] [reference] after normal expiry: deleted=[QDELETED(effect)], references=[references], expected=[expected_references], alpha=[effect.alpha], timers=[length(effect._active_timers)], nullspace=[isnull(effect.loc)].")
+	if(!QDELETED(effect))
+		TEST_FAIL("[expected_type] [reference] did not expire before its lifecycle probe.")
+		qdel(effect)
+	else if(references != expected_references)
+		TEST_FAIL("[expected_type] [reference] retained [references] references after normal expiry; expected [expected_references] (probe local plus GC queue entries).")
+
+/datum/unit_test/effects_natural_expiry/check_result()
+	if(pending_probes)
+		return FALSE
+	if(!reported)
+		TEST_PASS("Temporary effects release references after their normal fade and expiry paths.")
+	return TRUE
+#endif

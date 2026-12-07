@@ -26,20 +26,28 @@
 		addtimer(CALLBACK(src, PROC_REF(do_step), direction), 5, TIMER_STOPPABLE | TIMER_DELETE_ME)
 
 /obj/effect/visual/sparks/proc/do_step(direction)
-	step(src, direction)
+	#ifdef UNIT_TEST
+	gc_step_attempted = TRUE
+	#endif
+	. = step(src, direction)
+	#ifdef UNIT_TEST
+	gc_step_succeeded = .
+	#endif
 
 #ifdef UNIT_TEST
 /obj/effect/visual/sparks
 	/// Store values rather than references so diagnostics cannot keep an emitter or turf alive.
 	var/gc_details
+	var/gc_step_attempted = FALSE
+	var/gc_step_succeeded = FALSE
 
 /obj/effect/visual/sparks/Destroy()
-	gc_details = "Spark at deletion: life_ticks=[life_ticks], alpha=[alpha], timers=[length(_active_timers)], queued=[src in SSeffects.visuals], in_processing_snapshot=[src in SSeffects.processing_visuals]"
+	gc_details = "Spark at deletion: life_ticks=[life_ticks], alpha=[alpha], timers=[length(_active_timers)], queued=[src in SSeffects.visuals], in_processing_snapshot=[src in SSeffects.processing_visuals], step_attempted=[gc_step_attempted], step_succeeded=[gc_step_succeeded], last_move=[last_move], position=([x],[y],[z])"
 	return ..()
 
 /obj/effect/visual/sparks/dump_harddel_info()
-	if(harddel_deets_dumped)
+	var/common_details = ..()
+	if(!common_details)
 		return
-	harddel_deets_dumped = TRUE
-	return gc_details
+	return "[common_details]\n[gc_details]"
 #endif
