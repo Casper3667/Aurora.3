@@ -635,7 +635,9 @@
 		else if(scenario == "disabled early")
 			beacon.activated = -1
 		else if(scenario == "unconscious early")
-			beacon.stat = UNCONSCIOUS
+			// Life() recalculates stat; sustain unconsciousness through both stages.
+			beacon.paralysis = 100
+			beacon.set_stat(UNCONSCIOUS)
 	// Interrupt the remaining fixtures between their two activation stages.
 	inspection_at = world.time + 3 SECONDS
 	addtimer(CALLBACK(src, PROC_REF(disable_late)), 18)
@@ -648,7 +650,8 @@
 		beacon.activated = -1
 	beacon = beacons["unconscious late"]
 	if(!QDELETED(beacon))
-		beacon.stat = UNCONSCIOUS
+		beacon.paralysis = 100
+		beacon.set_stat(UNCONSCIOUS)
 	beacon = beacons["deleted late"]
 	if(!QDELETED(beacon))
 		qdel(beacon)
@@ -672,7 +675,10 @@
 	if(verify)
 		var/expected_calls = scenario == "control" ? 1 : 0
 		var/expected_state = scenario == "control" ? 1 : (findtext(scenario, "disabled") ? -1 : 0)
-		TEST_NOTICE("Beacon [scenario] [text_ref(beacon)]: activated=[beacon.activated], warp calls=[beacon.warp_calls], deleted=[!!QDELETED(beacon)], activation timer=[beacon.activation_timer].")
+		TEST_NOTICE("Beacon [scenario] [text_ref(beacon)]: activated=[beacon.activated], warp calls=[beacon.warp_calls], deleted=[!!QDELETED(beacon)], activation timer=[beacon.activation_timer], stat=[beacon.stat], paralysis=[beacon.paralysis].")
+		if(findtext(scenario, "unconscious") && (beacon.stat != UNCONSCIOUS || !beacon.paralysis))
+			TEST_FAIL("Beacon [scenario] did not remain unconscious for its cancellation fixture.")
+			passed = FALSE
 		if(beacon.warp_calls != expected_calls || beacon.activated != expected_state)
 			TEST_FAIL("Beacon [scenario] resumed activation or spawned reinforcements after cancellation, or the control did not activate.")
 			passed = FALSE
