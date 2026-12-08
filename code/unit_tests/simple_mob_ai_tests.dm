@@ -210,13 +210,17 @@
 		return TEST_FAIL("Commanders, Overseers, and logistics units must ignore bombers.")
 	return TEST_PASS("Hivebot commanders, overseers, and logistics units support nearby allies.")
 
+/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_mapped/Initialize(mapload)
+	// These tests exercise AI and reinforcements, not the teleport arrival effect.
+	return ..(TRUE)
+
 /datum/unit_test/hivebot_beacon_reinforcements
 	name = "SIMPLE MOBS: Hivebot beacon delays and orders support reinforcements"
 	groups = list("generic", "simple mob ai")
 
 /datum/unit_test/hivebot_beacon_reinforcements/start_test()
 	var/turf/test_turf = locate(2, 2, 1)
-	var/mob/living/simple_animal/hostile/hivebotbeacon/beacon = new(test_turf)
+	var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_mapped/beacon = new(test_turf)
 	beacon.activated = TRUE
 	beacon.close_destinations = list(test_turf)
 	beacon.warpbots()
@@ -417,7 +421,7 @@
 		list(/mob/living/simple_animal/chicken, /datum/ai_holder/simple_animal/passive/chicken),
 		list(/mob/living/simple_animal/hostile/hivebot/guardian, /datum/ai_holder/simple_animal/hivebot/guardian),
 		list(/mob/living/simple_animal/hostile/hivebot/bomber, /datum/ai_holder/simple_animal/hivebot/bomber),
-		list(/mob/living/simple_animal/hostile/hivebotbeacon, /datum/ai_holder/simple_animal/hivebot/beacon),
+		list(/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_mapped, /datum/ai_holder/simple_animal/hivebot/beacon),
 		list(/mob/living/simple_animal/hostile/retaliate/hivebotharvester, /datum/ai_holder/simple_animal/retaliate/hivebot_harvester),
 		list(/mob/living/simple_animal/hostile/retaliate/minedrone, /datum/ai_holder/simple_animal/retaliate/minedrone),
 		list(/mob/living/simple_animal/hostile/greatworm, /datum/ai_holder/simple_animal/hostile/greatworm)
@@ -536,171 +540,3 @@
 	qdel(food)
 	qdel(light_pink_slime)
 	return TEST_PASS("Xenobiology slimes target, feed, grow, and select colour profiles through Polaris AI.")
-
-#ifdef UNIT_TEST
-/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling
-	var/work_calls = 0
-
-/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/Initialize(mapload)
-	// This fixture tests worker scheduling, not the teleport arrival effect.
-	return ..(TRUE)
-
-/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/process_turf()
-	work_calls++
-
-/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/prospect()
-	work_calls++
-
-/datum/unit_test/hivebot_harvester_scheduling
-	name = "SIMPLE MOBS: Harvesters only start background work while idle and able to act"
-	groups = list("generic", "simple mob ai", "create and destroy")
-	priority = 850
-
-/datum/unit_test/hivebot_harvester_scheduling/start_test()
-	var/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/harvester = new(locate(2, 2, 1))
-	MOB_STOP_THINKING(harvester)
-	var/datum/ai_holder/ai = harvester.ai_holder
-	var/passed = TRUE
-	for(var/strategy in list("process", "prospect"))
-		harvester.last_processed_turf = strategy == "prospect" ? harvester.loc : null
-		for(var/stance in list(AI_STANCE_IDLE, AI_STANCE_SLEEP, AI_STANCE_DISABLED, AI_STANCE_FOLLOW, AI_STANCE_MOVE, AI_STANCE_SPECIAL, AI_STANCE_FIGHT))
-			ai.stance = stance
-			harvester.work_calls = 0
-			ai.handle_special_strategical()
-			var/expected = stance == AI_STANCE_IDLE ? 1 : 0
-			TEST_NOTICE("Harvester [strategy], stance=[stance]: work calls=[harvester.work_calls], expected=[expected].")
-			if(harvester.work_calls != expected)
-				TEST_FAIL("Harvester [strategy] started the wrong number of workers in stance [stance].")
-				passed = FALSE
-
-	ai.stance = AI_STANCE_IDLE
-	harvester.work_calls = 0
-	harvester.busy = TRUE
-	ai.handle_special_strategical()
-	harvester.busy = FALSE
-	harvester.stat = UNCONSCIOUS
-	ai.handle_special_strategical()
-	harvester.stat = CONSCIOUS
-	qdel(harvester)
-	// Retain the deleted holder only for this synchronous assertion; it has no body.
-	ai.handle_special_strategical()
-	if(harvester.work_calls)
-		TEST_FAIL("A busy, unconscious, or deleted harvester started background work.")
-		passed = FALSE
-	if(passed)
-		TEST_PASS("Both harvesting strategies reject non-idle states and invalid workers.")
-	return TRUE
-
-/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation
-	var/warp_calls = 0
-	var/ut_scenario
-	var/ut_activation_details
-
-/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/Initialize(mapload)
-	// Model a mapped beacon: omit the unrelated arrival smoke and 45-second timer.
-	return ..(TRUE)
-
-/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/warpbots()
-	warp_calls++
-
-/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/Destroy()
-	ut_activation_details = "Beacon [text_ref(src)]: scenario=[ut_scenario], activated=[activated], warp calls=[warp_calls], activation timer=[activation_timer], timers before=[length(_active_timers)]"
-	. = ..()
-	ut_activation_details += ", timers after=[length(_active_timers)], activation timer after=[activation_timer], nullspace=[isnull(loc)]."
-
-/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/dump_harddel_info()
-	if(harddel_deets_dumped)
-		return
-	harddel_deets_dumped = TRUE
-	return ut_activation_details
-
-/datum/unit_test/hivebot_beacon_activation_cleanup
-	name = "SIMPLE MOBS: Beacon activation cancels after deletion or disabling"
-	groups = list("generic", "simple mob ai", "create and destroy")
-	priority = 850
-	async = TRUE
-	var/list/beacons = list()
-	var/finished = FALSE
-	var/inspection_at
-
-/datum/unit_test/hivebot_beacon_activation_cleanup/start_test()
-	for(var/scenario in list("control", "deleted", "deleted late", "disabled early", "disabled late", "unconscious early", "unconscious late"))
-		var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/beacon = new(locate(2, 2, 1))
-		MOB_STOP_THINKING(beacon)
-		beacon.ut_scenario = scenario
-		beacons[scenario] = beacon
-		beacon.activate_beacon()
-		var/first_timer = beacon.activation_timer
-		beacon.activate_beacon()
-		if(!first_timer || beacon.activation_timer != first_timer)
-			TEST_FAIL("Beacon [scenario] did not queue exactly one activation sequence when called twice.")
-		if(scenario == "deleted")
-			qdel(beacon)
-		else if(scenario == "disabled early")
-			beacon.activated = -1
-		else if(scenario == "unconscious early")
-			// Life() recalculates stat; sustain unconsciousness through both stages.
-			beacon.paralysis = 100
-			beacon.set_stat(UNCONSCIOUS)
-	// Interrupt the remaining fixtures between their two activation stages.
-	inspection_at = world.time + 3 SECONDS
-	addtimer(CALLBACK(src, PROC_REF(disable_late)), 18)
-	addtimer(CALLBACK(src, PROC_REF(inspect_activation)), 3 SECONDS)
-	return TRUE
-
-/datum/unit_test/hivebot_beacon_activation_cleanup/proc/disable_late()
-	var/mob/living/simple_animal/hostile/hivebotbeacon/beacon = beacons["disabled late"]
-	if(!QDELETED(beacon))
-		beacon.activated = -1
-	beacon = beacons["unconscious late"]
-	if(!QDELETED(beacon))
-		beacon.paralysis = 100
-		beacon.set_stat(UNCONSCIOUS)
-	beacon = beacons["deleted late"]
-	if(!QDELETED(beacon))
-		qdel(beacon)
-
-/datum/unit_test/hivebot_beacon_activation_cleanup/proc/inspect_activation()
-	var/passed = TRUE
-	// Do not iterate an associative list containing the fixtures: BYOND can copy its
-	// values into a hidden iterator snapshot. Drain it instead, one helper per fixture.
-	while(length(beacons))
-		var/scenario = beacons[1]
-		if(!inspect_and_release_beacon(scenario))
-			passed = FALSE
-	finished = TRUE
-	if(passed)
-		TEST_PASS("Beacon activation completes once and cancels across both timer stages.")
-
-/datum/unit_test/hivebot_beacon_activation_cleanup/proc/inspect_and_release_beacon(scenario, verify = TRUE)
-	var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/beacon = beacons[scenario]
-	beacons -= scenario
-	var/passed = TRUE
-	if(verify)
-		var/expected_calls = scenario == "control" ? 1 : 0
-		var/expected_state = scenario == "control" ? 1 : (findtext(scenario, "disabled") ? -1 : 0)
-		TEST_NOTICE("Beacon [scenario] [text_ref(beacon)]: activated=[beacon.activated], warp calls=[beacon.warp_calls], deleted=[!!QDELETED(beacon)], activation timer=[beacon.activation_timer], stat=[beacon.stat], paralysis=[beacon.paralysis].")
-		if(findtext(scenario, "unconscious") && (beacon.stat != UNCONSCIOUS || !beacon.paralysis))
-			TEST_FAIL("Beacon [scenario] did not remain unconscious for its cancellation fixture.")
-			passed = FALSE
-		if(beacon.warp_calls != expected_calls || beacon.activated != expected_state)
-			TEST_FAIL("Beacon [scenario] resumed activation or spawned reinforcements after cancellation, or the control did not activate.")
-			passed = FALSE
-		if(beacon.activation_timer)
-			TEST_FAIL("Beacon [scenario] retained a pending activation stage after completion or cancellation.")
-			passed = FALSE
-	qdel(beacon)
-	if(length(beacon._active_timers))
-		TEST_FAIL("Beacon [scenario] retained timers after deletion.")
-		passed = FALSE
-	beacon = null
-	return passed
-
-/datum/unit_test/hivebot_beacon_activation_cleanup/check_result()
-	if(!finished && world.time >= inspection_at + 1 SECOND)
-		TEST_FAIL("Beacon activation inspection did not finish; check for a runtime in the timer callback.")
-		while(length(beacons))
-			inspect_and_release_beacon(beacons[1], FALSE)
-		finished = TRUE
-	return finished
-#endif

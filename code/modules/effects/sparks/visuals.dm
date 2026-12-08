@@ -61,27 +61,8 @@
 	return step(src, direction)
 
 /obj/effect/visual/sparks/Destroy()
-	#ifdef UNIT_TEST
-	// Store only text and numbers; never capture a caller, timer, owner, or turf.
-	ut_spark_details = "Spark [text_ref(src)]: source=[ut_spark_source], age=[started ? world.time - started_at : -1], position=([x],[y],[z]), started=[started], moved=[movement_attempted], direction=[move_direction], alpha=[alpha], timers_before=[length(_active_timers)]"
-	#endif
 	if(pulse_timer)
 		deltimer(pulse_timer)
 		pulse_timer = null
 	move_direction = NONE
 	. = ..()
-	#ifdef UNIT_TEST
-	ut_spark_details += ", timers_after=[length(_active_timers)], pulse_timer_after=[pulse_timer], nullspace=[isnull(loc)], queued=[src in SSeffects.visuals], snapshot=[src in SSeffects.processing_visuals], deleted_during_case=[GLOB.ut_create_and_destroy_type]."
-	#endif
-
-#ifdef UNIT_TEST
-/obj/effect/visual/sparks
-	var/ut_spark_source = "direct construction"
-	var/ut_spark_details
-
-/obj/effect/visual/sparks/dump_harddel_info()
-	if(harddel_deets_dumped)
-		return
-	harddel_deets_dumped = TRUE
-	return ut_spark_details
-#endif

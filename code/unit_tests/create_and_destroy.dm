@@ -4,7 +4,6 @@
 	groups = list("create and destroy")
 
 GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
-GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 // Let all creation-time locals and iterator snapshots leave the stack before
 // waiting for GC. A suspended test proc must not keep its own fixtures alive.
 /datum/unit_test/create_and_destroy/proc/create_and_destroy_atoms()
@@ -193,7 +192,6 @@ GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 		if(is_abstract(type_path))
 			continue
 
-		GLOB.ut_create_and_destroy_type = type_path
 		TEST_DEBUG("[name]: now creating and destroying: [type_path]")
 
 		if(ispath(type_path, /turf))
@@ -226,7 +224,6 @@ GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 			to_del.Cut()
 
 	GLOB.running_create_and_destroy = FALSE
-	GLOB.ut_create_and_destroy_type = null
 	// TEST_FAIL returns null, so wrap the result to distinguish an assertion failure
 	// from a runtime that aborted this helper before it finished creating fixtures.
 	return list(result)
@@ -235,11 +232,9 @@ GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 	var/list/creation_result = create_and_destroy_atoms()
 	if(isnull(creation_result))
 		GLOB.running_create_and_destroy = FALSE
-		GLOB.ut_create_and_destroy_type = null
 		return
 	var/result = creation_result[1]
 	creation_result = null
-	TEST_NOTICE("Creation/destruction phase finished; beginning GC drain.")
 
 	//Hell code, we're bound to have ended the round somehow so let's stop if from ending while we work
 	SSticker.delay_end = TRUE
@@ -291,7 +286,6 @@ GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 
 		//Immediately fire the gc right after
 		SSgarbage.next_fire = 1
-		TEST_NOTICE("Waiting for GC: elapsed=[world.time - start_time] ds, filter=[length(SSgarbage.queues[GC_QUEUE_FILTER])], check=[length(SSgarbage.queues[GC_QUEUE_CHECK])], hard-delete=[length(SSgarbage.queues[GC_QUEUE_HARDDELETE])], total collected=[SSgarbage.totalgcs], total hard deletes=[SSgarbage.totaldels], can_fire=[SSgarbage.can_fire].")
 		//Unless you've seriously fucked up, queue processing shouldn't take "that" long. Let her run for a bit, see if anything's changed
 		sleep(20 SECONDS)
 
