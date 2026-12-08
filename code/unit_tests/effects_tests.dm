@@ -1,64 +1,103 @@
+#ifdef UNIT_TEST
+/datum/effect_system/sparks/unit_test_burst
+	var/list/particles = list()
+
+/datum/effect_system/sparks/unit_test_burst/emit_particle(turf/spawn_at, direction)
+	var/obj/effect/visual/sparks/particle = ..()
+	particles += WEAKREF(particle)
+	return particle
+
 /datum/unit_test/sparks_reusable_emitter
-	name = "EFFECTS: Bound spark emitters can be queued repeatedly"
+	name = "EFFECTS: Spark bursts have exact counts and reusable bound emitters"
 	groups = list("generic", "create and destroy")
 
 /datum/unit_test/sparks_reusable_emitter/start_test()
 	var/turf/spawn_at = locate()
 	var/obj/effect/holder = new(spawn_at)
-	var/datum/effect_system/sparks/emitter = bind_spark(holder, 1, list())
-	var/list/original_visuals = SSeffects.visuals.Copy()
+	var/datum/effect_system/sparks/unit_test_burst/emitter = new(spawn_at, FALSE, 3, list(NORTH))
+	emitter.bind(holder)
 	var/queued_twice = TRUE
 	var/halted_twice = TRUE
-
+	var/valid_particles = TRUE
 	for(var/iteration in 1 to 2)
 		emitter.queue()
 		if(!(emitter in SSeffects.effect_systems))
 			queued_twice = FALSE
-		// Match SSeffects.fire(): dequeue the emitter before processing its burst.
 		STOP_EFFECT(emitter)
 		if(emitter.process() != EFFECT_HALT)
 			halted_twice = FALSE
-
-	var/list/created_visuals = SSeffects.visuals - original_visuals
-	var/spark_count = length(created_visuals)
-	QDEL_LIST(created_visuals)
-	qdel(emitter)
+	for(var/index = 1, index <= length(emitter.particles), index++)
+		var/datum/weakref/particle_ref = emitter.particles[index]
+		var/obj/effect/visual/sparks/particle = particle_ref.resolve()
+		var/expected_direction = (index == 1 || index == 4) ? NONE : NORTH
+		if(!particle || particle.loc != spawn_at || particle.move_direction != expected_direction || !particle.started)
+			valid_particles = FALSE
+		qdel(particle)
+	var/count = length(emitter.particles)
+	emitter.amount = 0
+	emitter.process()
+	var/zero_burst_unchanged = length(emitter.particles) == count
 	qdel(holder)
+	var/deleted_owner_stops = emitter.process() == EFFECT_DESTROY && length(emitter.particles) == count
+	qdel(emitter)
+	// Exercise the interface used by map emitters with the real burst implementation.
+	var/datum/effect_system/sparks/unit_test_burst/map_emitter = new(null, FALSE)
+	map_emitter.attach(spawn_at)
+	map_emitter.set_up(1, TRUE, spawn_at, NORTH)
+	map_emitter.start()
+	STOP_EFFECT(map_emitter)
+	var/map_burst = map_emitter.process() == EFFECT_HALT && length(map_emitter.particles) == 1
+	var/datum/weakref/map_particle_ref = length(map_emitter.particles) ? map_emitter.particles[1] : null
+	qdel(map_particle_ref?.resolve())
+	qdel(map_emitter)
+	TEST_ASSERT(queued_twice && halted_twice, "A bound spark emitter could not emit and halt twice.")
+	TEST_ASSERT_EQUAL(count, 6, "Two bursts of three must create exactly six particles.")
+	TEST_ASSERT(valid_particles, "Each burst must start on its source turf with one stationary particle and the requested spread.")
+	TEST_ASSERT(zero_burst_unchanged, "A zero-sized burst created particles.")
+	TEST_ASSERT(deleted_owner_stops, "Deleting a bound owner did not stop its spark emitter.")
+	TEST_ASSERT(map_burst, "The map emitter attach/set_up/start interface did not produce its requested burst.")
+	return TEST_PASS("Spark counts, directions, zero-sized bursts, and bound emitter ownership behave as specified.")
 
-	TEST_ASSERT(queued_twice, "A bound spark emitter could not be queued after its first burst.")
-	TEST_ASSERT(halted_twice, "A bound spark emitter did not halt after each burst.")
-	TEST_ASSERT_EQUAL(spark_count, 2, "Two bursts requesting one spark each must create two sparks in total.")
-	return TEST_PASS("Bound spark emitters can queue multiple bursts with the requested spark count.")
+/obj/effect/visual/sparks/unit_test_clock
+	var/move_attempts = 0
 
-/datum/unit_test/sparks_snapshot_cleanup
-	name = "EFFECTS: Spark deletion releases processing snapshots"
+/obj/effect/visual/sparks/unit_test_clock/do_step(direction)
+	move_attempts++
+	return TRUE
+
+/datum/unit_test/sparks_lifecycle
+	name = "EFFECTS: Spark lifetime, movement, and fading use explicit deadlines"
 	groups = list("generic", "create and destroy")
 
-/datum/unit_test/sparks_snapshot_cleanup/start_test()
-	var/turf/spawn_at = locate()
-	var/datum/effect_system/sparks/emitter = new(spawn_at, FALSE)
-	// Keep the visual in nullspace so ticking its fade cannot ignite anything on the test turf.
-	var/obj/effect/visual/sparks/visual = new()
-	QUEUE_EFFECT(emitter)
-	QUEUE_VISUAL(visual)
-	// Simulate entries still waiting in a paused effects pass.
-	SSeffects.processing_effects += emitter
-	SSeffects.processing_visuals += visual
-	visual.start(NORTH)
-	visual.life_ticks = 2
-	visual.tick()
-
-	qdel(emitter)
-	qdel(visual)
-
-	TEST_ASSERT(!(emitter in SSeffects.effect_systems), "Deleted spark emitter remained in the active queue.")
-	TEST_ASSERT(!(emitter in SSeffects.processing_effects), "Deleted spark emitter remained in the processing snapshot.")
-	TEST_ASSERT(!(visual in SSeffects.visuals), "Deleted spark remained in the active queue.")
-	TEST_ASSERT(!(visual in SSeffects.processing_visuals), "Deleted spark remained in the processing snapshot.")
-	TEST_ASSERT(!(emitter.datum_flags & DF_ISPROCESSING), "Deleted spark emitter retained its processing flag.")
-	TEST_ASSERT(!(visual.datum_flags & DF_ISPROCESSING), "Deleted spark retained its processing flag.")
-	TEST_ASSERT(!length(visual._active_timers), "Deleted spark retained its movement timer.")
-	return TEST_PASS("Deleting sparks releases both processing queues and pending movement timers.")
+/datum/unit_test/sparks_lifecycle/start_test()
+	// Nullspace isolates ignition; a controlled clock avoids sleeps and map collisions.
+	var/obj/effect/visual/sparks/unit_test_clock/particle = new()
+	var/started = particle.start(NORTH)
+	var/original_timer = particle.pulse_timer
+	var/started_twice = particle.start(SOUTH)
+	var/one_timer = length(particle._active_timers) == 1 && particle.pulse_timer == original_timer
+	var/initial_time = particle.started_at
+	var/alive_before_move = particle.update_state(initial_time + 4)
+	var/stationary_before_deadline = particle.move_attempts == 0 && particle.alpha == 255
+	particle.update_state(initial_time + 5)
+	particle.update_state(initial_time + 7)
+	var/faded_once = particle.move_attempts == 1 && particle.alpha > 0 && particle.alpha < 255
+	var/expired = !particle.update_state(initial_time + 8)
+	var/no_late_move = particle.move_attempts == 1
+	var/independent = !(particle in SSeffects.visuals) && !(particle in SSeffects.processing_visuals)
+	qdel(particle)
+	var/timers_cleared = !length(particle._active_timers) && !particle.pulse_timer
+	var/obj/effect/visual/sparks/unit_test_clock/delayed = new()
+	delayed.start(NORTH)
+	var/no_catchup = !delayed.update_state(delayed.started_at + 20) && !delayed.move_attempts
+	qdel(delayed)
+	TEST_ASSERT(started && !started_twice && one_timer, "Starting a spark twice changed its lifetime or queued duplicate timers.")
+	TEST_ASSERT(alive_before_move && stationary_before_deadline, "A spark moved or faded before its deadline.")
+	TEST_ASSERT(faded_once && expired && no_late_move, "A spark failed its movement, fade, or expiry deadline.")
+	TEST_ASSERT(independent && timers_cleared, "A spark joined the visual processor or retained its timer after deletion.")
+	TEST_ASSERT(no_catchup, "A delayed spark callback performed movement after the spark's expiry deadline.")
+	return TEST_PASS("Sparks move once, fade, expire at their deadline, and cancel pending work on deletion.")
+#endif
 
 #ifdef UNIT_TEST
 /datum/effect/effect/system/smoke_spread/unit_test_lifecycle
@@ -265,13 +304,13 @@
 
 /obj/effect/Initialize(mapload, ...)
 	ut_gc_created_at = world.time
-	if(istype(src, /obj/effect/visual/sparks) || istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles))
+	if(istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles))
 		ut_gc_creation_path = ut_effect_call_path()
 		ut_gc_creation_case = "[GLOB.ut_create_and_destroy_type]"
 	return ..()
 
 /obj/effect/Destroy()
-	var/track_gc = istype(src, /obj/effect/visual/sparks) || istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles)
+	var/track_gc = istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles)
 	if(track_gc)
 		ut_gc_details = "Effect [text_ref(src)] [type]: age=[world.time - ut_gc_created_at], position=([x],[y],[z]), alpha=[alpha], last_move=[last_move], anchored=[anchored], timers_before=[length(_active_timers)], components_before=[length(_datum_components)]"
 		ut_gc_details += ", created_during_case=[ut_gc_creation_case], deleted_during_case=[GLOB.ut_create_and_destroy_type]\nCreated via: [ut_gc_creation_path]\nDeleted via: [ut_effect_call_path()]"
@@ -313,7 +352,7 @@
 /datum/unit_test/effects_natural_expiry/proc/create_spark()
 	var/obj/effect/visual/sparks/spark = new()
 	spark.ut_gc_probe_token = text_ref(spark)
-	QUEUE_VISUAL(spark)
+	spark.start()
 	return spark.ut_gc_probe_token
 
 /datum/unit_test/effects_natural_expiry/proc/create_effect(effect_type)
