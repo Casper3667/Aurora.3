@@ -44,5 +44,8 @@
 
 /datum/effect_system/sparks/proc/emit_particle(turf/spawn_at, direction)
 	var/obj/effect/visual/sparks/particle = new(spawn_at)
+	#ifdef UNIT_TEST
+	particle.ut_spark_source = "emitter=[type] [text_ref(src)], holder_type=[holder?.type], created_during_case=[GLOB.ut_create_and_destroy_type]"
+	#endif
 	particle.start(direction)
 	return particle

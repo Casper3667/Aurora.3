@@ -201,6 +201,10 @@
 	var/direction = movement == "diagonal step" ? NORTHEAST : NORTH
 	var/turf/destination = get_step(spawn_at, direction)
 	var/obj/effect/effect = new effect_type(spawn_at)
+	if(istype(effect, /obj/effect/visual/sparks))
+		var/obj/effect/visual/sparks/fixture_spark = effect
+		fixture_spark.ut_spark_source = "movement fixture: [movement]"
+		fixture_spark = null
 	effect.ut_gc_probe_token = text_ref(effect)
 	// Avoid edge transitions and collision-dependent results on the different test maps.
 	effect.anchored = TRUE
@@ -351,6 +355,7 @@
 
 /datum/unit_test/effects_natural_expiry/proc/create_spark()
 	var/obj/effect/visual/sparks/spark = new()
+	spark.ut_spark_source = "natural expiry fixture"
 	spark.ut_gc_probe_token = text_ref(spark)
 	spark.start()
 	return spark.ut_gc_probe_token
