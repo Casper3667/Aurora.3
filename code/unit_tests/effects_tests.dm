@@ -170,20 +170,23 @@
 /// Serialize a bounded call chain immediately. Never store /callee values or sources
 /// on an effect: they could retain entire proc stacks and create the leak we measure.
 /proc/ut_effect_call_path()
+	#if defined(OPENDREAM) || defined(SPACEMAN_DMM)
+	// These compilers do not expose all of BYOND's /callee and proc metadata.
+	// Keep the entire optional diagnostic out of their type checking.
+	return "call-path diagnostics require BYOND"
+	#else
 	var/list/frames = list()
 	var/callee/frame = caller
 	var/depth = 0
 	while(frame && depth < 12)
 		var/source_type = istype(frame.src, /datum) ? "[frame.src:type]" : "global"
 		var/source_location = "[frame.file]"
-		#ifndef OPENDREAM
-		// OpenDream does not expose /callee.line.
 		source_location += ":[frame.line]"
-		#endif
 		frames += "[frame.proc.type] (src=[source_type], [source_location])"
 		frame = frame.caller
 		depth++
 	return frames.Join(" -> ")
+	#endif
 
 /obj/effect
 	var/ut_gc_created_at
