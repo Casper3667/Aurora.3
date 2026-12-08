@@ -175,7 +175,12 @@
 	var/depth = 0
 	while(frame && depth < 12)
 		var/source_type = istype(frame.src, /datum) ? "[frame.src:type]" : "global"
-		frames += "[frame.proc.type] (src=[source_type], [frame.file]:[frame.line])"
+		var/source_location = "[frame.file]"
+		#ifndef OPENDREAM
+		// OpenDream does not expose /callee.line.
+		source_location += ":[frame.line]"
+		#endif
+		frames += "[frame.proc.type] (src=[source_type], [source_location])"
 		frame = frame.caller
 		depth++
 	return frames.Join(" -> ")
