@@ -40,7 +40,7 @@
 	if(activation_started || beacon.activated != 0)
 		return
 	activation_started = TRUE
-	INVOKE_ASYNC(beacon, TYPE_PROC_REF(/mob/living/simple_animal/hostile/hivebotbeacon, activate_beacon))
+	beacon.activate_beacon()
 
 /mob/living/simple_animal/hostile/hivebotbeacon
 	ai_holder_type = /datum/ai_holder/simple_animal/hivebot/beacon
@@ -135,6 +135,8 @@
 	 * -1 -> beacon is disabled and should not be activated (usually for mapping purposes)
 	 */
 	var/activated = 0
+	/// Only the next animation stage is queued; Destroy cancels it immediately.
+	var/activation_timer
 	/// Delay from activation before the first support bot is eligible to spawn.
 	var/logistics_reinforcement_delay = 1 MINUTE
 	/// Delay measured from the logistics unit's actual spawn.
@@ -180,6 +182,9 @@
 	set_light(6,0.5,LIGHT_COLOR_GREEN)
 
 /mob/living/simple_animal/hostile/hivebotbeacon/Destroy()
+	if(activation_timer)
+		deltimer(activation_timer)
+		activation_timer = null
 	linked_bots.Cut()
 	destinations.Cut()
 	close_destinations.Cut()
@@ -231,23 +236,22 @@
 	beacon_ai?.activate()
 
 /mob/living/simple_animal/hostile/hivebotbeacon/proc/activate_beacon()
-	if(QDELETED(src) || stat != CONSCIOUS)
+	if(QDELETED(src) || stat != CONSCIOUS || activated != 0 || activation_timer)
 		return
-	if(activated != 1)
-		if(activated == -1)
-			return
-		else
-			visible_message(SPAN_WARNING("[src] suddenly activates!"))
-			icon_state = "hivebotbeacon_raising"
-			sleep(16)
-			if(QDELETED(src) || stat != CONSCIOUS || activated != 0)
-				return
-			icon_state = "hivebotbeacon_active"
-			sleep(4)
-			if(QDELETED(src) || stat != CONSCIOUS || activated != 0)
-				return
-			activated = 1
-			warpbots()
+	visible_message(SPAN_WARNING("[src] suddenly activates!"))
+	icon_state = "hivebotbeacon_raising"
+	activation_timer = addtimer(CALLBACK(src, PROC_REF(advance_activation), FALSE), 16, TIMER_STOPPABLE | TIMER_DELETE_ME)
+
+/mob/living/simple_animal/hostile/hivebotbeacon/proc/advance_activation(finish)
+	activation_timer = null
+	if(QDELETED(src) || stat != CONSCIOUS || activated != 0)
+		return
+	if(!finish)
+		icon_state = "hivebotbeacon_active"
+		activation_timer = addtimer(CALLBACK(src, PROC_REF(advance_activation), TRUE), 4, TIMER_STOPPABLE | TIMER_DELETE_ME)
+		return
+	activated = 1
+	warpbots()
 
 /mob/living/simple_animal/hostile/hivebotbeacon/AICanMove()
 	return FALSE

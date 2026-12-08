@@ -61,6 +61,74 @@
 	return TEST_PASS("Deleting sparks releases both processing queues and pending movement timers.")
 
 #ifdef UNIT_TEST
+/datum/effect/effect/system/smoke_spread/unit_test_lifecycle
+	var/list/emitted = list()
+
+/datum/effect/effect/system/smoke_spread/unit_test_lifecycle/create_smoke()
+	var/obj/effect/smoke/smoke = ..()
+	emitted += WEAKREF(smoke)
+	return smoke
+
+/datum/unit_test/smoke_spread_cleanup
+	name = "EFFECTS: Smoke spread releases deleted particles and cancels pending work"
+	groups = list("generic", "create and destroy")
+	priority = 900
+	async = TRUE
+	var/datum/effect/effect/system/smoke_spread/unit_test_lifecycle/emitter
+	var/finished = FALSE
+	var/probe_deadline
+
+/datum/unit_test/smoke_spread_cleanup/start_test()
+	emitter = new()
+	emitter.set_up(2, 0, null)
+	emitter.start()
+	// Cancel a separate spread before its deferred particle creation can run.
+	var/datum/effect/effect/system/smoke_spread/unit_test_lifecycle/cancelled = new()
+	cancelled.set_up(2, 0, null)
+	cancelled.start()
+	qdel(cancelled)
+	if(length(cancelled._active_timers) || length(cancelled.emitted))
+		TEST_FAIL("Deleting a smoke spread did not cancel its deferred creation timers.")
+	probe_deadline = world.time + 25 SECONDS
+	addtimer(CALLBACK(src, PROC_REF(delete_particles)), 1 SECOND)
+	return TRUE
+
+/datum/unit_test/smoke_spread_cleanup/proc/delete_particles()
+	if(length(emitter.emitted) != 2 || emitter.total_smoke != 2)
+		TEST_FAIL("Smoke spread failed to create and account for exactly two particles.")
+	// Each helper returns before waiting for GC; only weak references survive.
+	for(var/datum/weakref/smoke_ref as anything in emitter.emitted)
+		delete_particle(smoke_ref)
+	// A pending movement or expiry timer must release the reservation even when
+	// another source deleted its particle. The longest path takes under 14 seconds.
+	addtimer(CALLBACK(src, PROC_REF(inspect_cleanup)), 20 SECONDS)
+
+/datum/unit_test/smoke_spread_cleanup/proc/delete_particle(datum/weakref/smoke_ref)
+	var/obj/effect/smoke/smoke = smoke_ref.resolve()
+	if(!smoke)
+		TEST_FAIL("Smoke spread particle expired before the early-deletion fixture ran.")
+		return
+	TEST_NOTICE("Early-deleted spread particle [text_ref(smoke)]: references before deletion=[refcount(smoke)].")
+	qdel(smoke)
+	TEST_NOTICE("Early-deleted spread particle [text_ref(smoke)]: references after deletion=[refcount(smoke)], timers=[length(smoke._active_timers)].")
+
+/datum/unit_test/smoke_spread_cleanup/proc/inspect_cleanup()
+	if(emitter.total_smoke || length(emitter._active_timers))
+		TEST_FAIL("Smoke spread retained particle reservations or pending timers after early deletion: particles=[emitter.total_smoke], timers=[length(emitter._active_timers)].")
+	else
+		TEST_PASS("Smoke spread cancels deferred creation and releases early-deleted particles without pending work.")
+	qdel(emitter)
+	emitter = null
+	finished = TRUE
+
+/datum/unit_test/smoke_spread_cleanup/check_result()
+	if(!finished && world.time > probe_deadline)
+		TEST_FAIL("Smoke spread cleanup callbacks timed out; inspect timer and runtime logs.")
+		qdel(emitter)
+		emitter = null
+		finished = TRUE
+	return finished
+
 /datum/unit_test/effects_movement_references
 	name = "EFFECTS: Movement does not retain deleted temporary effects"
 	groups = list("generic", "create and destroy")

@@ -589,6 +589,8 @@
 
 /mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation
 	var/warp_calls = 0
+	var/ut_scenario
+	var/ut_activation_details
 
 /mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/Initialize(mapload)
 	// Model a mapped beacon: omit the unrelated arrival smoke and 45-second timer.
@@ -596,6 +598,17 @@
 
 /mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/warpbots()
 	warp_calls++
+
+/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/Destroy()
+	ut_activation_details = "Beacon [text_ref(src)]: scenario=[ut_scenario], activated=[activated], warp calls=[warp_calls], activation timer=[activation_timer], timers before=[length(_active_timers)]"
+	. = ..()
+	ut_activation_details += ", timers after=[length(_active_timers)], activation timer after=[activation_timer], nullspace=[isnull(loc)]."
+
+/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/dump_harddel_info()
+	if(harddel_deets_dumped)
+		return
+	harddel_deets_dumped = TRUE
+	return ut_activation_details
 
 /datum/unit_test/hivebot_beacon_activation_cleanup
 	name = "SIMPLE MOBS: Beacon activation cancels after deletion or disabling"
@@ -607,16 +620,23 @@
 	var/inspection_at
 
 /datum/unit_test/hivebot_beacon_activation_cleanup/start_test()
-	for(var/scenario in list("control", "deleted", "disabled early", "disabled late"))
+	for(var/scenario in list("control", "deleted", "deleted late", "disabled early", "disabled late", "unconscious early", "unconscious late"))
 		var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/beacon = new(locate(2, 2, 1))
 		MOB_STOP_THINKING(beacon)
+		beacon.ut_scenario = scenario
 		beacons[scenario] = beacon
-		INVOKE_ASYNC(beacon, TYPE_PROC_REF(/mob/living/simple_animal/hostile/hivebotbeacon, activate_beacon))
+		beacon.activate_beacon()
+		var/first_timer = beacon.activation_timer
+		beacon.activate_beacon()
+		if(!first_timer || beacon.activation_timer != first_timer)
+			TEST_FAIL("Beacon [scenario] did not queue exactly one activation sequence when called twice.")
 		if(scenario == "deleted")
 			qdel(beacon)
 		else if(scenario == "disabled early")
 			beacon.activated = -1
-	// Interrupt the other beacon between its first and second activation waits.
+		else if(scenario == "unconscious early")
+			beacon.stat = UNCONSCIOUS
+	// Interrupt the remaining fixtures between their two activation stages.
 	inspection_at = world.time + 3 SECONDS
 	addtimer(CALLBACK(src, PROC_REF(disable_late)), 18)
 	addtimer(CALLBACK(src, PROC_REF(inspect_activation)), 3 SECONDS)
@@ -626,6 +646,12 @@
 	var/mob/living/simple_animal/hostile/hivebotbeacon/beacon = beacons["disabled late"]
 	if(!QDELETED(beacon))
 		beacon.activated = -1
+	beacon = beacons["unconscious late"]
+	if(!QDELETED(beacon))
+		beacon.stat = UNCONSCIOUS
+	beacon = beacons["deleted late"]
+	if(!QDELETED(beacon))
+		qdel(beacon)
 
 /datum/unit_test/hivebot_beacon_activation_cleanup/proc/inspect_activation()
 	var/passed = TRUE
@@ -637,7 +663,7 @@
 			passed = FALSE
 	finished = TRUE
 	if(passed)
-		TEST_PASS("Beacon activation completes normally and cancels across both wait boundaries.")
+		TEST_PASS("Beacon activation completes once and cancels across both timer stages.")
 
 /datum/unit_test/hivebot_beacon_activation_cleanup/proc/inspect_and_release_beacon(scenario, verify = TRUE)
 	var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/beacon = beacons[scenario]
@@ -645,12 +671,18 @@
 	var/passed = TRUE
 	if(verify)
 		var/expected_calls = scenario == "control" ? 1 : 0
-		var/expected_state = scenario == "control" ? 1 : (scenario == "deleted" ? 0 : -1)
-		TEST_NOTICE("Beacon [scenario]: activated=[beacon.activated], warp calls=[beacon.warp_calls], deleted=[!!QDELETED(beacon)].")
+		var/expected_state = scenario == "control" ? 1 : (findtext(scenario, "disabled") ? -1 : 0)
+		TEST_NOTICE("Beacon [scenario] [text_ref(beacon)]: activated=[beacon.activated], warp calls=[beacon.warp_calls], deleted=[!!QDELETED(beacon)], activation timer=[beacon.activation_timer].")
 		if(beacon.warp_calls != expected_calls || beacon.activated != expected_state)
 			TEST_FAIL("Beacon [scenario] resumed activation or spawned reinforcements after cancellation, or the control did not activate.")
 			passed = FALSE
+		if(beacon.activation_timer)
+			TEST_FAIL("Beacon [scenario] retained a pending activation stage after completion or cancellation.")
+			passed = FALSE
 	qdel(beacon)
+	if(length(beacon._active_timers))
+		TEST_FAIL("Beacon [scenario] retained timers after deletion.")
+		passed = FALSE
 	beacon = null
 	return passed
 
