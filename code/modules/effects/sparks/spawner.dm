@@ -18,7 +18,7 @@
 	amount = max(0, round(amt))
 	spread = spread_dirs ? spread_dirs.Copy() : list()
 	#ifdef UNIT_TEST
-	ut_creation_origin = "[ut_spark_request_origin()], time=[world.time], case=[GLOB.ut_create_and_destroy_type]"
+	ut_creation_origin = "time=[world.time], case=[GLOB.ut_create_and_destroy_type]"
 	#endif
 	if(start_immediately && location)
 		queue()
@@ -37,7 +37,7 @@
 
 /datum/effect_system/sparks/proc/start()
 	#ifdef UNIT_TEST
-	ut_helper_origin = "start(): [ut_spark_request_origin()]"
+	ut_helper_origin = "start()"
 	#endif
 	queue()
 
@@ -45,7 +45,7 @@
 /datum/effect_system/sparks/queue()
 	// queue() coalesces repeated requests; record the request that actually queues.
 	if(!(datum_flags & DF_ISPROCESSING))
-		ut_request_origin = "[ut_spark_request_origin()], time=[world.time], case=[GLOB.ut_create_and_destroy_type], holder_type=[holder?.type]"
+		ut_request_origin = "time=[world.time], case=[GLOB.ut_create_and_destroy_type], holder_type=[holder?.type]"
 	return ..()
 #endif
 

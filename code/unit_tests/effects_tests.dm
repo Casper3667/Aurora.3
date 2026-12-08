@@ -278,38 +278,17 @@
 				count++
 	return count
 
-/// Serialize a bounded call chain immediately. Never store /callee values or sources
-/// on an effect: they could retain entire proc stacks and create the leak we measure.
-/proc/ut_effect_call_path()
-	#if defined(OPENDREAM) || defined(SPACEMAN_DMM)
-	// These compilers do not expose all of BYOND's /callee and proc metadata.
-	// Keep the entire optional diagnostic out of their type checking.
-	return "call-path diagnostics require BYOND"
-	#else
-	var/list/frames = list()
-	var/callee/frame = caller
-	var/depth = 0
-	while(frame && depth < 12)
-		var/source_type = istype(frame.src, /datum) ? "[frame.src:type]" : "global"
-		var/source_location = "[frame.file]"
-		source_location += ":[frame.line]"
-		frames += "[frame.proc.type] (src=[source_type], [source_location])"
-		frame = frame.caller
-		depth++
-	return frames.Join(" -> ")
-	#endif
-
+// Keep lifecycle diagnostics scalar; inspecting native caller frames can disturb
+// the reference lifetimes this test is trying to measure.
 /obj/effect
 	var/ut_gc_created_at
 	var/ut_gc_details
 	var/ut_gc_probe_token
-	var/ut_gc_creation_path
 	var/ut_gc_creation_case
 
 /obj/effect/Initialize(mapload, ...)
 	ut_gc_created_at = world.time
 	if(istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles))
-		ut_gc_creation_path = ut_effect_call_path()
 		ut_gc_creation_case = "[GLOB.ut_create_and_destroy_type]"
 	return ..()
 
@@ -317,7 +296,7 @@
 	var/track_gc = istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles)
 	if(track_gc)
 		ut_gc_details = "Effect [text_ref(src)] [type]: age=[world.time - ut_gc_created_at], position=([x],[y],[z]), alpha=[alpha], last_move=[last_move], anchored=[anchored], timers_before=[length(_active_timers)], components_before=[length(_datum_components)]"
-		ut_gc_details += ", created_during_case=[ut_gc_creation_case], deleted_during_case=[GLOB.ut_create_and_destroy_type]\nCreated via: [ut_gc_creation_path]\nDeleted via: [ut_effect_call_path()]"
+		ut_gc_details += ", created_during_case=[ut_gc_creation_case], deleted_during_case=[GLOB.ut_create_and_destroy_type]"
 	. = ..()
 	if(track_gc)
 		ut_gc_details += ", timers_after=[length(_active_timers)], components_after=[length(_datum_components)], listening_after=[length(_signal_procs)], listeners_after=[length(_listen_lookup)], contents_after=[length(contents)], vis_contents_after=[length(vis_contents)], nullspace=[isnull(loc)], processing_after=[!!(datum_flags & DF_ISPROCESSING)], references_in_destroy=[refcount(src)] (includes active Destroy stack)"
