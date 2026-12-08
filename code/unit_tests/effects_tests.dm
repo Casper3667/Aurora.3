@@ -67,8 +67,10 @@
 	async = TRUE
 	var/pending_probes = 0
 	var/forced_move_events = 0
+	var/probe_deadline
 
 /datum/unit_test/effects_movement_references/start_test()
+	probe_deadline = world.time + 10 SECONDS
 	for(var/effect_type in list(/obj/effect/visual/sparks, /obj/effect/smoke, /obj/effect/expl_particles))
 		for(var/movement in list("stationary", "Move", "step", "diagonal step", "forceMove", "spark callback"))
 			if(movement == "spark callback" && effect_type != /obj/effect/visual/sparks)
@@ -128,6 +130,8 @@
 	forced_move_events++
 
 /datum/unit_test/effects_movement_references/proc/probe(reference, expected_type, movement)
+	if(pending_probes <= 0)
+		return
 	var/obj/effect/effect = locate(reference)
 	pending_probes--
 	if(!effect || effect.type != expected_type || effect.ut_gc_probe_token != reference)
@@ -140,6 +144,9 @@
 	// when its proc returns. The create-and-destroy GC check determines hard deletes.
 
 /datum/unit_test/effects_movement_references/check_result()
+	if(pending_probes && world.time > probe_deadline)
+		TEST_FAIL("Movement diagnostics timed out with [pending_probes] pending timer callbacks; inspect runtime and timer logs.")
+		pending_probes = 0
 	if(pending_probes)
 		return FALSE
 	if(!reported)
@@ -160,19 +167,38 @@
 				count++
 	return count
 
+/// Serialize a bounded call chain immediately. Never store /callee values or sources
+/// on an effect: they could retain entire proc stacks and create the leak we measure.
+/proc/ut_effect_call_path()
+	var/list/frames = list()
+	var/callee/frame = caller
+	var/depth = 0
+	while(frame && depth < 12)
+		var/source_type = istype(frame.src, /datum) ? "[frame.src:type]" : "global"
+		frames += "[frame.proc.type] (src=[source_type], [frame.file]:[frame.line])"
+		frame = frame.caller
+		depth++
+	return frames.Join(" -> ")
+
 /obj/effect
 	var/ut_gc_created_at
 	var/ut_gc_details
 	var/ut_gc_probe_token
+	var/ut_gc_creation_path
+	var/ut_gc_creation_case
 
 /obj/effect/Initialize(mapload, ...)
 	ut_gc_created_at = world.time
+	if(istype(src, /obj/effect/visual/sparks) || istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles))
+		ut_gc_creation_path = ut_effect_call_path()
+		ut_gc_creation_case = "[GLOB.ut_create_and_destroy_type]"
 	return ..()
 
 /obj/effect/Destroy()
 	var/track_gc = istype(src, /obj/effect/visual/sparks) || istype(src, /obj/effect/smoke) || istype(src, /obj/effect/expl_particles)
 	if(track_gc)
 		ut_gc_details = "Effect [text_ref(src)] [type]: age=[world.time - ut_gc_created_at], position=([x],[y],[z]), alpha=[alpha], last_move=[last_move], anchored=[anchored], timers_before=[length(_active_timers)], components_before=[length(_datum_components)]"
+		ut_gc_details += ", created_during_case=[ut_gc_creation_case], deleted_during_case=[GLOB.ut_create_and_destroy_type]\nCreated via: [ut_gc_creation_path]\nDeleted via: [ut_effect_call_path()]"
 	. = ..()
 	if(track_gc)
 		ut_gc_details += ", timers_after=[length(_active_timers)], components_after=[length(_datum_components)], listening_after=[length(_signal_procs)], listeners_after=[length(_listen_lookup)], contents_after=[length(contents)], vis_contents_after=[length(vis_contents)], nullspace=[isnull(loc)], processing_after=[!!(datum_flags & DF_ISPROCESSING)], references_in_destroy=[refcount(src)] (includes active Destroy stack)"
@@ -191,8 +217,10 @@
 	priority = 900
 	async = TRUE
 	var/pending_probes = 0
+	var/probe_deadline
 
 /datum/unit_test/effects_natural_expiry/start_test()
+	probe_deadline = world.time + 20 SECONDS
 	// Nullspace prevents spark ignition and smoke interactions with other fixtures.
 	// These helpers return text references, never the objects being measured.
 	var/spark_ref = create_spark()
@@ -218,6 +246,8 @@
 	return effect.ut_gc_probe_token
 
 /datum/unit_test/effects_natural_expiry/proc/probe(reference, expected_type)
+	if(pending_probes <= 0)
+		return
 	var/obj/effect/effect = locate(reference)
 	pending_probes--
 	// An unrelated instance can reuse the same BYOND ref after collection.
@@ -233,6 +263,9 @@
 	// Reference counts here are diagnostic; the GC check runs outside this probe.
 
 /datum/unit_test/effects_natural_expiry/check_result()
+	if(pending_probes && world.time > probe_deadline)
+		TEST_FAIL("Expiry diagnostics timed out with [pending_probes] pending timer callbacks; inspect runtime and timer logs.")
+		pending_probes = 0
 	if(pending_probes)
 		return FALSE
 	if(!reported)

@@ -538,7 +538,7 @@
 	return TEST_PASS("Xenobiology slimes target, feed, grow, and select colour profiles through Polaris AI.")
 
 #ifdef UNIT_TEST
-ABSTRACT_TYPE(/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling)
+/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling
 	var/work_calls = 0
 
 /mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/process_turf()
@@ -587,7 +587,7 @@ ABSTRACT_TYPE(/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_
 		TEST_PASS("Both harvesting strategies reject non-idle states and invalid workers.")
 	return TRUE
 
-ABSTRACT_TYPE(/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation)
+/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation
 	var/warp_calls = 0
 
 /mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/Initialize(mapload)
