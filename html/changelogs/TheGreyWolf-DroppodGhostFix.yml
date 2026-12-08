@@ -1,4 +1,4 @@
-author: TGW
+author: TheGreyWolf
 delete-after: True
 changes:
   - bugfix: "Fixed ghosts being able to eject and launch drop pods through their right-click verbs."
