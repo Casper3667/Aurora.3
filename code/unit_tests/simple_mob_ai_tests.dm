@@ -541,6 +541,10 @@
 /mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling
 	var/work_calls = 0
 
+/mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/Initialize(mapload)
+	// This fixture tests worker scheduling, not the teleport arrival effect.
+	return ..(TRUE)
+
 /mob/living/simple_animal/hostile/retaliate/hivebotharvester/unit_test_scheduling/process_turf()
 	work_calls++
 
