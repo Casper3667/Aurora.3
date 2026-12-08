@@ -279,4 +279,32 @@
 	if(!reported)
 		TEST_PASS("Temporary effects expired normally and lifecycle reference diagnostics were recorded.")
 	return TRUE
+
+#if defined(REFERENCE_TRACKING) && defined(REFERENCE_TRACKING_DEBUG)
+/obj/effect/unit_test_reference_owner
+	// Intentionally retained through Destroy only in this reference-search fixture.
+	var/datum/ut_retained_reference
+
+/datum/unit_test/queued_atom_reference_search
+	name = "GC: Reference search finds fields on deleted nullspace atoms"
+	groups = list("generic", "create and destroy")
+
+/datum/unit_test/queued_atom_reference_search/start_test()
+	var/datum/target = new()
+	var/obj/effect/unit_test_reference_owner/owner = new()
+	owner.ut_retained_reference = target
+	qdel(owner)
+	var/previous_save_refs = SSgarbage.should_save_refs
+	SSgarbage.should_save_refs = TRUE
+	target.references_to_clear = 1
+	target.search_queued_atom_references(world.time)
+	var/found_owner = target.found_refs && target.found_refs["ut_retained_reference"]
+	SSgarbage.should_save_refs = previous_save_refs
+	// Break the deliberately introduced reference before the normal GC test runs.
+	owner.ut_retained_reference = null
+	target.found_refs = null
+	qdel(target)
+	TEST_ASSERT(found_owner, "The reference search missed a retained field on a qdeleted atom in nullspace.")
+	return TEST_PASS("The search identifies a deleted nullspace atom's retained reference field.")
+#endif
 #endif

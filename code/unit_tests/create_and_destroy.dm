@@ -5,7 +5,9 @@
 
 GLOBAL_VAR_INIT(running_create_and_destroy, FALSE)
 GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
-/datum/unit_test/create_and_destroy/start_test()
+// Let all creation-time locals and iterator snapshots leave the stack before
+// waiting for GC. A suspended test proc must not keep its own fixtures alive.
+/datum/unit_test/create_and_destroy/proc/create_and_destroy_atoms()
 	var/result = UNIT_TEST_PASSED
 	//We'll spawn everything here
 	var/turf/spawn_at = locate()
@@ -225,6 +227,18 @@ GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 
 	GLOB.running_create_and_destroy = FALSE
 	GLOB.ut_create_and_destroy_type = null
+	// TEST_FAIL returns null, so wrap the result to distinguish an assertion failure
+	// from a runtime that aborted this helper before it finished creating fixtures.
+	return list(result)
+
+/datum/unit_test/create_and_destroy/start_test()
+	var/list/creation_result = create_and_destroy_atoms()
+	if(isnull(creation_result))
+		GLOB.running_create_and_destroy = FALSE
+		GLOB.ut_create_and_destroy_type = null
+		return
+	var/result = creation_result[1]
+	creation_result = null
 	TEST_NOTICE("Creation/destruction phase finished; beginning GC drain.")
 
 	//Hell code, we're bound to have ended the round somehow so let's stop if from ending while we work
@@ -232,8 +246,6 @@ GLOBAL_VAR_INIT(ut_create_and_destroy_type, null)
 
 	// Drastically lower the amount of time it takes to GC, since we don't have clients that can hold it up.
 	SSgarbage.collection_timeout[GC_QUEUE_CHECK] = 10 SECONDS
-	//Clear it, just in case
-	cached_contents.Cut()
 
 	var/list/queues_we_care_about = list()
 	// All of em, I want hard deletes too, since we rely on the debug info from them

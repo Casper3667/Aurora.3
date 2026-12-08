@@ -629,28 +629,36 @@
 
 /datum/unit_test/hivebot_beacon_activation_cleanup/proc/inspect_activation()
 	var/passed = TRUE
-	// These are intentionally strong references for state assertions, not a GC probe.
-	// Release every fixture before returning so the GC test can collect them normally.
-	for(var/scenario in beacons)
-		var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/beacon = beacons[scenario]
+	// Do not iterate an associative list containing the fixtures: BYOND can copy its
+	// values into a hidden iterator snapshot. Drain it instead, one helper per fixture.
+	while(length(beacons))
+		var/scenario = beacons[1]
+		if(!inspect_and_release_beacon(scenario))
+			passed = FALSE
+	finished = TRUE
+	if(passed)
+		TEST_PASS("Beacon activation completes normally and cancels across both wait boundaries.")
+
+/datum/unit_test/hivebot_beacon_activation_cleanup/proc/inspect_and_release_beacon(scenario, verify = TRUE)
+	var/mob/living/simple_animal/hostile/hivebotbeacon/unit_test_activation/beacon = beacons[scenario]
+	beacons -= scenario
+	var/passed = TRUE
+	if(verify)
 		var/expected_calls = scenario == "control" ? 1 : 0
 		var/expected_state = scenario == "control" ? 1 : (scenario == "deleted" ? 0 : -1)
 		TEST_NOTICE("Beacon [scenario]: activated=[beacon.activated], warp calls=[beacon.warp_calls], deleted=[!!QDELETED(beacon)].")
 		if(beacon.warp_calls != expected_calls || beacon.activated != expected_state)
 			TEST_FAIL("Beacon [scenario] resumed activation or spawned reinforcements after cancellation, or the control did not activate.")
 			passed = FALSE
-		qdel(beacon)
-	beacons.Cut()
-	finished = TRUE
-	if(passed)
-		TEST_PASS("Beacon activation completes normally and cancels across both wait boundaries.")
+	qdel(beacon)
+	beacon = null
+	return passed
 
 /datum/unit_test/hivebot_beacon_activation_cleanup/check_result()
 	if(!finished && world.time >= inspection_at + 1 SECOND)
 		TEST_FAIL("Beacon activation inspection did not finish; check for a runtime in the timer callback.")
-		for(var/scenario in beacons)
-			qdel(beacons[scenario])
-		beacons.Cut()
+		while(length(beacons))
+			inspect_and_release_beacon(beacons[1], FALSE)
 		finished = TRUE
 	return finished
 #endif

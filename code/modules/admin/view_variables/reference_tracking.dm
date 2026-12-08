@@ -52,6 +52,11 @@
 	if(src.references_to_clear == 0)
 		return
 
+	// Deleted atoms can still own references even after moving out of world.
+	if(search_queued_atom_references(starting_time))
+		return
+	log_subsystem_garbage_harddel("Finished searching queued nullspace atoms")
+
 	//Warning, attempting to search clients like this will cause crashes if done on live. Watch yourself
 #ifndef REFERENCE_DOING_IT_LIVE
 	for(var/client/thing) //clients
@@ -64,6 +69,23 @@
 #endif
 
 	log_subsystem_garbage_harddel("Completed search for references to a [type].")
+
+/datum/proc/search_queued_atom_references(search_time)
+	// Index the queues directly: copying them would itself hold deleted objects alive.
+	for(var/queue_index in 1 to length(SSgarbage.queues))
+		var/list/queue = SSgarbage.queues[queue_index]
+		for(var/packet_index in 1 to length(queue))
+			var/list/packet = queue[packet_index]
+			if(length(packet) < GC_QUEUE_ITEM_INDEX_COUNT)
+				continue
+			var/atom/queued_atom = packet[GC_QUEUE_ITEM_REF]
+			if(!isatom(queued_atom) || !isnull(queued_atom.loc))
+				continue
+			// DoSearchVar's visited marker skips donors already seen by another pass.
+			DoSearchVar(queued_atom, "Queued nullspace atom -> [queued_atom.type]", search_time)
+			if(references_to_clear == 0)
+				return TRUE
+	return FALSE
 
 /datum/proc/DoSearchVar(potential_container, container_name, search_time, recursion_count, is_special_list)
 	if(recursion_count >= REFSEARCH_RECURSE_LIMIT)
