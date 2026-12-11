@@ -136,6 +136,7 @@ ABSTRACT_TYPE(/datum/gear/shoes/tajara)
 	gear_tweaks += new /datum/gear_tweak/path(shirt)
 
 /datum/gear/uniform/tajara_colorable
+	has_rolled_state = FALSE
 	display_name = "tajaran uniform and dress selection (colorable)"
 	description = "A selection of colorable tajaran native uniforms and dresses."
 	path = /obj/item/clothing/under/tajaran/fancy/colorable
@@ -249,6 +250,7 @@ ABSTRACT_TYPE(/datum/gear/shoes/tajara)
 // Consular set
 
 /datum/gear/uniform/tajara_consular
+	has_rolled_state = FALSE
 	display_name = "tajaran alternative consular uniform selection"
 	description = "A selection of tajaran alternative consular uniforms."
 	path = /obj/item/clothing/under/tajaran/consular/female
@@ -266,6 +268,7 @@ ABSTRACT_TYPE(/datum/gear/shoes/tajara)
 // Archeology set
 
 /datum/gear/uniform/archeologist_uniform
+	has_rolled_state = FALSE
 	display_name = "archeologist uniform"
 	description = "A rugged uniform used by Adhomian archeologists."
 	path = /obj/item/clothing/under/tajaran/archeologist

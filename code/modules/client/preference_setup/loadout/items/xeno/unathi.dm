@@ -166,6 +166,7 @@
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION | GEAR_HAS_ACCENT_COLOR_SELECTION
 
 /datum/gear/uniform/unathi/himation
+	has_rolled_state = FALSE
 	display_name = "himation cloak"
 	path = /obj/item/clothing/under/unathi/himation
 	cost = 1
@@ -245,6 +246,7 @@
 	flags = GEAR_NO_SELECTION
 
 /datum/gear/uniform/unathi/jizixi
+	has_rolled_state = FALSE
 	display_name = "jizixi dress"
 	path = /obj/item/clothing/under/unathi/jizixi
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI)
@@ -262,6 +264,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(jizixi)
 
 /datum/gear/uniform/unathi/jizixi_colorable
+	has_rolled_state = FALSE
 	display_name = "jizixi dress (colorable)"
 	path = /obj/item/clothing/under/unathi/jizixi/colorable
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI)
@@ -279,11 +282,13 @@
 	gear_tweaks += new /datum/gear_tweak/path(jizixi_colorable)
 
 /datum/gear/uniform/unathi/sashes
+	has_rolled_state = FALSE
 	display_name = "gyzao sashes"
 	path = /obj/item/clothing/under/unathi/sashes
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI, SPECIES_HUMAN, SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
 
 /datum/gear/uniform/unathi/mogazali
+	has_rolled_state = FALSE
 	display_name = "mogazali attire"
 	path = /obj/item/clothing/under/unathi/mogazali
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI)
@@ -299,17 +304,20 @@
 	gear_tweaks += new /datum/gear_tweak/path(mogazali)
 
 /datum/gear/uniform/unathi/zazali
+	has_rolled_state = FALSE
 	display_name = "zazali garb"
 	path = /obj/item/clothing/under/unathi/zazali
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI, SPECIES_VAURCA_WORKER, SPECIES_VAURCA_WARRIOR, SPECIES_VAURCA_ATTENDANT, SPECIES_HUMAN, SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
 	flags = GEAR_HAS_COLOR_SELECTION | GEAR_HAS_ACCENT_COLOR_SELECTION
 
 /datum/gear/uniform/unathi/huytai
+	has_rolled_state = FALSE
 	display_name = "huytai outfit"
 	path = /obj/item/clothing/under/unathi/huytai
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI, SPECIES_HUMAN, SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
 
 /datum/gear/uniform/unathi/zozo
+	has_rolled_state = FALSE
 	display_name = "zozo top"
 	path = /obj/item/clothing/under/unathi/zozo
 	whitelisted = list(SPECIES_UNATHI, SPECIES_UNATHI_URAWANI, SPECIES_UNATHI_ZIRALIXI, SPECIES_VAURCA_WORKER, SPECIES_VAURCA_WARRIOR, SPECIES_VAURCA_ATTENDANT, SPECIES_HUMAN, SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
@@ -461,6 +469,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(cards)
 
 /datum/gear/uniform/unathi/skakh
+	has_rolled_state = FALSE
 	display_name = "Skakh robes selection"
 	path = /obj/item/clothing/under/unathi/skakh
 	cost = 1
@@ -477,6 +486,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(robes)
 
 /datum/gear/uniform/unathi/siakh
+	has_rolled_state = FALSE
 	display_name = "Siakh robes"
 	path = /obj/item/clothing/under/unathi/siakh
 	cost = 1

@@ -95,12 +95,14 @@
 	gear_tweaks += new /datum/gear_tweak/path(cloaks)
 
 /datum/gear/uniform/vaurca
+	has_rolled_state = FALSE
 	display_name = "vaurca clothes"
 	path = /obj/item/clothing/under/vaurca
 	whitelisted = list(SPECIES_VAURCA_WORKER, SPECIES_VAURCA_WARRIOR, SPECIES_VAURCA_ATTENDANT, SPECIES_VAURCA_BULWARK)
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION
 
 /datum/gear/uniform/vaurca_harness
+	has_rolled_state = FALSE
 	display_name = "vaurcan gear harness"
 	description = "A selection of vaurca colored gear harnesses."
 	path = /obj/item/clothing/under/vaurca/gearharness
@@ -116,6 +118,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(harness)
 
 /datum/gear/uniform/vaurca_harness_colorable
+	has_rolled_state = FALSE
 	display_name = "vaurcan gear harness (colorable)"
 	description = "A tight-fitting gear harness designed for the Vaurcan form. Mass-produced from equally mass-produced materials."
 	path = /obj/item/clothing/under/vaurca/gearharness/colorable

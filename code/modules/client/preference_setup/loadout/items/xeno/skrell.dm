@@ -77,12 +77,14 @@ ABSTRACT_TYPE(/datum/gear/ears/skrell)
 	whitelisted = list(SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
 
 /datum/gear/uniform/skrell
+	has_rolled_state = FALSE
 	display_name = "qeblak ceremonial garment"
 	path = /obj/item/clothing/under/skrell/qeblak
 	whitelisted = list(SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
 	flags = GEAR_HAS_DESC_SELECTION
 
 /datum/gear/uniform/skrell/slugger
+	has_rolled_state = FALSE
 	display_name = "prescient republic of the qar wetsuit"
 	path = /obj/item/clothing/under/skrell/slugger
 	whitelisted = list(SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
@@ -244,6 +246,7 @@ GLOBAL_DATUM_INIT(compat_index_tweak, /datum/gear_tweak/compat_index, new())
 	PP.compat_index = metadata + pick(-0.01, 0, 0.01)
 
 /datum/gear/uniform/skrell/work
+	has_rolled_state = TRUE
 	display_name = "work uniforms"
 	path = /obj/item/clothing/under/skrell/nralakk
 	whitelisted = list(SPECIES_SKRELL, SPECIES_SKRELL_AXIORI, SPECIES_VAURCA_WARRIOR, SPECIES_VAURCA_ATTENDANT, SPECIES_VAURCA_WORKER, SPECIES_VAURCA_BREEDER, SPECIES_VAURCA_BULWARK, SPECIES_DIONA, SPECIES_DIONA_COEUS)
@@ -380,6 +383,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/skrell)
 	gear_tweaks += new /datum/gear_tweak/path(dress)
 
 /datum/gear/uniform/skrell/wetsuit
+	has_rolled_state = FALSE
 	display_name = "casual wetsuits and swimsuits"
 	path = /obj/item/clothing/under/skrell/wetsuit
 	whitelisted = list(SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
@@ -395,6 +399,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/skrell)
 	gear_tweaks += new /datum/gear_tweak/path(wetsuit)
 
 /datum/gear/uniform/skrell/swimstars
+	has_rolled_state = FALSE
 	display_name = "swimstars swimsuits"
 	path = /obj/item/clothing/under/skrell/wetsuit/swimstars
 	whitelisted = list(SPECIES_SKRELL, SPECIES_SKRELL_AXIORI)
@@ -442,6 +447,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/skrell)
 	gear_tweaks += new /datum/gear_tweak/path(nationcapes)
 
 /datum/gear/uniform/skrell/hieroaetherian_tunic
+	has_rolled_state = FALSE
 	display_name = "skrellian traditional hieroaetherian tunic"
 	description = "A traditional tunic worn on Hieroaetheria, made up of several colorful fabrics and adorned with a seemingly still-living, bioluminescent Starvine."
 	path = /obj/item/clothing/under/diona/hieroaetherian_tunic

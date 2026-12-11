@@ -671,8 +671,8 @@ ABSTRACT_TYPE(/obj/item/clothing/under/swimsuit)
 	icon = 'icons/obj/item/clothing/under/human/corporation/cyclops_uniforms.dmi'
 	icon_state = "heph_military"
 	item_state = "heph_military"
+	worn_state = "heph_military"
 	contained_sprite = TRUE
-	rolled_sleeves = 0
 
 /obj/item/clothing/under/ert/hephaestus/medic
 	name = "\improper Hephaestus military medic tactical uniform"

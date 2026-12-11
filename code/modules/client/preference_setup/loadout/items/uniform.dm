@@ -3,10 +3,13 @@
 	display_name = "kilt"
 	path = /obj/item/clothing/under/kilt
 	slot = slot_w_uniform
+	/// Whether this entry includes uniforms with rolled sprites.
+	var/has_rolled_state = TRUE
 
 /datum/gear/uniform/New()
 	..()
-	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
+	if(has_rolled_state)
+		gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/uniform/iacjumpsuit
 	display_name = "IAC Jumpsuit"
@@ -70,6 +73,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(suits)
 
 /datum/gear/uniform/scrubs
+	has_rolled_state = FALSE
 	display_name = "scrubs selection"
 	path = /obj/item/clothing/under/rank/medical/surgeon/zavod
 	allowed_roles = list("Scientist", "Research Intern", "Chief Medical Officer", "Physician", "Surgeon", "Pharmacist", "Paramedic", "Medical Intern", "Medical Orderly", "Xenobiologist", "Research Director", "Investigator", "Medical Personnel", "Science Personnel")
@@ -87,6 +91,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(scrubs)
 
 /datum/gear/uniform/colorable_scrubs
+	has_rolled_state = FALSE
 	display_name = "colorable scrubs"
 	description = "It's made of a special fiber that provides minor protection against biohazards."
 	path = /obj/item/clothing/under/rank/medical/generic
@@ -94,6 +99,7 @@
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION | GEAR_HAS_ACCENT_COLOR_SELECTION
 
 /datum/gear/uniform/dress
+	has_rolled_state = FALSE
 	display_name = "dress selection"
 	description = "A selection of dresses."
 	path = /obj/item/clothing/under/sundress
@@ -120,6 +126,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(dress)
 
 /datum/gear/uniform/uniform_captain
+	has_rolled_state = FALSE
 	display_name = "uniform, captain dress"
 	path = /obj/item/clothing/under/dress/dress_cap
 	allowed_roles = list("Captain")
@@ -165,6 +172,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(suit)
 
 /datum/gear/uniform/dominia_dress
+	has_rolled_state = FALSE
 	display_name = "dominian dress selection"
 	description = "A selection of Dominian dresses."
 	path = /obj/item/clothing/under/dominia/dress
@@ -196,6 +204,7 @@
 	origin_restriction = list(/singleton/origin_item/origin/vysoka, /singleton/origin_item/origin/ipc_vysoka)
 
 /datum/gear/uniform/elyra_holo
+	has_rolled_state = FALSE
 	display_name = "elyran holographic suit selection"
 	description = "A marvel of Elyran technology, uses hardlight fabric and masks to transform a skin-tight, cozy suit into cultural apparel of your choosing. Has a dial for Midenean, Aemaqii and Persepolis clothes respectively."
 	path = /obj/item/clothing/under/elyra_holo
@@ -209,15 +218,18 @@
 	gear_tweaks += new /datum/gear_tweak/path(suit)
 
 /datum/gear/uniform/miscellaneous/kimono
+	has_rolled_state = FALSE
 	display_name = "kimono"
 	path = /obj/item/clothing/under/kimono
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION
 
 /datum/gear/uniform/circuitry
+	has_rolled_state = FALSE
 	display_name = "jumpsuit, circuitry (empty)"
 	path = /obj/item/clothing/under/circuitry
 
 /datum/gear/uniform/pyjama
+	has_rolled_state = FALSE
 	display_name = "pyjamas"
 	path = /obj/item/clothing/under/pj/blue
 
@@ -229,6 +241,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(pyjamas)
 
 /datum/gear/uniform/miscellaneous/hanbok
+	has_rolled_state = FALSE
 	display_name = "hanbok selection"
 	description = "A selection of Konyanger formalwear."
 	path = /obj/item/clothing/under/konyang
@@ -243,6 +256,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(hanbok)
 
 /datum/gear/uniform/miscellaneous/hanbokcolorable
+	has_rolled_state = FALSE
 	display_name = "colorable hanbok selection"
 	description = "A selection of Konyanger formalwear."
 	path = /obj/item/clothing/under/konyang/male/shortsleeve
@@ -256,11 +270,13 @@
 	gear_tweaks += new /datum/gear_tweak/path(hanbokcolorable)
 
 /datum/gear/uniform/konyang
+	has_rolled_state = FALSE
 	display_name = "konyanger dress"
 	path = /obj/item/clothing/under/konyangdress
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION
 
 /datum/gear/uniform/konyangtraditional
+	has_rolled_state = FALSE
 	display_name = "traditional konyanger dress selection"
 	description = "A selection of traditional Konyanger formal and religious wear."
 	path = /obj/item/clothing/under/konyangdresstraditional
@@ -277,17 +293,20 @@
 	gear_tweaks += new /datum/gear_tweak/path(konyangtraditional)
 
 /datum/gear/uniform/zhongshan
+	has_rolled_state = FALSE
 	display_name = "zhongshan suit"
 	path = /obj/item/clothing/under/zhongshan
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION
 
 /datum/gear/uniform/gadpathur
+	has_rolled_state = FALSE
 	display_name = "gadpathurian fatigues"
 	path = /obj/item/clothing/under/uniform/gadpathur
 	flags = GEAR_HAS_DESC_SELECTION
 	origin_restriction = list(/singleton/origin_item/origin/gadpathur)
 
 /datum/gear/uniform/miscellaneous/qipao
+	has_rolled_state = FALSE
 	display_name = "qipao"
 	path = /obj/item/clothing/under/qipao
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION
@@ -300,6 +319,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(qipao)
 
 /datum/gear/uniform/miscellaneous/fetil_dress
+	has_rolled_state = FALSE
 	display_name = "fetil dress"
 	description = "A flowing dress from the Fetil islands on Port Antillia, usually in either white or muted dark shades. Great for dancing."
 	path = /obj/item/clothing/under/antillean
@@ -313,6 +333,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(fetil_dress)
 
 /datum/gear/uniform/miscellaneous/galatea_uniform
+	has_rolled_state = FALSE
 	display_name = "galatean uniform"
 	description = "A work uniform often worn by citizens of the Federal Technology of Galatea."
 	path = /obj/item/clothing/under/galatea
@@ -320,6 +341,7 @@
 	origin_restriction = list(/singleton/origin_item/origin/galatea)
 
 /datum/gear/uniform/miscellaneous/dress_colorable
+	has_rolled_state = FALSE
 	display_name = "dress selection (colorable)"
 	path = /obj/item/clothing/under/dress/colorable
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION
@@ -338,6 +360,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(dress_colorable)
 
 /datum/gear/uniform/miscellaneous/medical_gown
+	has_rolled_state = FALSE
 	display_name = "medical gown"
 	description = "A loose piece of clothing, commonly worn by medical patients."
 	path = /obj/item/clothing/under/medical_gown

@@ -1,4 +1,5 @@
 /datum/gear/uniform/gearharness
+	has_rolled_state = FALSE
 	display_name = "gear harness"
 	path = /obj/item/clothing/under/gearharness
 

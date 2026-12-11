@@ -38,6 +38,7 @@
 	idris_sec_uniforms["idris uniform, alt"] = /obj/item/clothing/under/rank/security/idris/idrissec/alt
 	idris_sec_uniforms["idris detective uniform"] = /obj/item/clothing/under/det/idris/alt
 	gear_tweaks += new /datum/gear_tweak/path(idris_sec_uniforms)
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/idris_dress
 	display_name = "idris hospitality dress"
@@ -45,6 +46,10 @@
 	path = /obj/item/clothing/under/dress/idris
 	slot = slot_w_uniform
 	faction = "Idris Incorporated"
+
+/datum/gear/faction/idris_dress/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/idris_armband
 	display_name = "idris armband"
@@ -66,6 +71,10 @@
 	cost = 1
 	faction = "Idris Incorporated"
 	allowed_roles = list("Janitor", "Service Personnel")
+
+/datum/gear/faction/idris_custodialjumpsuit/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/idris_sunglasses
 	display_name = "idris security HUD selection"
@@ -161,6 +170,7 @@
 	zavod_sec_uniforms["zavodskoi uniform, alt"] = /obj/item/clothing/under/rank/security/zavod/zavodsec/alt
 	zavod_sec_uniforms["zavodskoi detective uniform"] = /obj/item/clothing/under/det/zavod/alt
 	gear_tweaks += new /datum/gear_tweak/path(zavod_sec_uniforms)
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/zavodskoi_labcoat
 	display_name = "zavodskoi coat selection"
@@ -537,6 +547,7 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	epmc_uniform_phys_med["Nexus Corporate Security medic uniform"] = /obj/item/clothing/under/rank/medical/pmc/nexus
 	epmc_uniform_phys_med["Grupo Amapola uniform"] = /obj/item/clothing/under/rank/medical/pmc/grupo_amapola
 	gear_tweaks += new /datum/gear_tweak/path(epmc_uniform_phys_med)
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/epmc_uniform_pharm_med
 	display_name = "PMCG pharmacist uniform"
@@ -551,6 +562,7 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	epmc_uniform_pharm_med["PMCG pharmacist uniform"] = /obj/item/clothing/under/rank/medical/pharmacist/pmc/alt
 	epmc_uniform_pharm_med["Nexus Corporate Security medic uniform"] = /obj/item/clothing/under/rank/medical/pmc/nexus
 	gear_tweaks += new /datum/gear_tweak/path(epmc_uniform_pharm_med)
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/epmc_uniform_psych_med
 	display_name = "PMCG psychiatrist uniform"
@@ -565,6 +577,7 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	epmc_uniform_psych_med["PMCG psychiatrist uniform"] = /obj/item/clothing/under/rank/medical/psych/pmc/alt
 	epmc_uniform_psych_med["Nexus Corporate Security medic uniform"] = /obj/item/clothing/under/rank/medical/pmc/nexus
 	gear_tweaks += new /datum/gear_tweak/path(epmc_uniform_psych_med)
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/epmc_uniform_intern_med
 	display_name = "PMCG medical intern uniform"
@@ -573,6 +586,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	faction = "Private Military Contracting Group"
 	allowed_roles = list("Medical Intern", "Medical Personnel")
 
+/datum/gear/faction/epmc_uniform_intern_med/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
+
 /datum/gear/faction/kog_uniform_med
 	display_name = "Kazarrhaldiye Operations Group medical uniform"
 	path = /obj/item/clothing/under/rank/medical/pmc/kog/medical
@@ -580,6 +597,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	faction = "Private Military Contracting Group"
 	whitelisted = list(SPECIES_TAJARA, SPECIES_TAJARA_ZHAN, SPECIES_TAJARA_MSAI)
 	allowed_roles = list("Medical Intern", "Medical Orderly", "Paramedic", "Physician", "Surgeon", "Pharmacist", "Psychiatrist", "Medical Personnel")
+
+/datum/gear/faction/kog_uniform_med/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/kog_jacket_med
 	display_name = "Kazarrhaldiye Operations Group medical jacket"
@@ -606,6 +627,7 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	epmc_uniform_para_med["Nexus Corporate Security paramedic uniform"] = /obj/item/clothing/under/rank/medical/paramedic/pmc/nexus
 	epmc_uniform_para_med["Grupo Amapola uniform"] = /obj/item/clothing/under/rank/medical/pmc/grupo_amapola
 	gear_tweaks += new /datum/gear_tweak/path(epmc_uniform_para_med)
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/wildlands_flagpatches
 	display_name = "wildlands flagpatch selection"
@@ -632,6 +654,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	faction = "Private Military Contracting Group"
 	slot = slot_w_uniform
 
+/datum/gear/faction/vekatak_rep/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
+
 /datum/gear/faction/vekatak_res
 	display_name = "ve'katak phalanx reserve uniform"
 	path = /obj/item/clothing/under/rank/pmc/vekatak_phalanx/reserve
@@ -639,6 +665,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	allowed_roles = list("Assistant", "Off-Duty Crew Member")
 	faction = "Private Military Contracting Group"
 	slot = slot_w_uniform
+
+/datum/gear/faction/vekatak_res/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/grupo_amapola_officer
 	display_name = "grupo amapola officer cap"
@@ -784,6 +814,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	faction = "NanoTrasen"
 	allowed_roles = list("Janitor", "Service Personnel")
 
+/datum/gear/faction/nt_custodialjumpsuit/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
+
 /datum/gear/faction/nt_headwear
 	display_name = "nanotrasen headwear selection"
 	description = "A selection of NanoTrasen headwear"
@@ -862,6 +896,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	path = /obj/item/clothing/under/qeburgerjumpsuit
 	slot = slot_w_uniform
 	faction = "Orion Express"
+
+/datum/gear/faction/orion_qeburger_suit/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 //SCC
 /datum/gear/faction/scc_armband
@@ -957,6 +995,10 @@ GLOBAL_DATUM_INIT(gear_tweak_modsuit_configuration, /datum/gear_tweak/modsuit_co
 	allowed_roles = list("Diplomatic Bodyguard")
 	origin_restriction = ORIGINS_BIESEL
 	flags = null
+
+/datum/gear/faction/espatier_shirt/New()
+	..()
+	gear_tweaks += list(GLOB.gear_tweak_uniform_rolled_state)
 
 /datum/gear/faction/bssb_uniform
 	display_name = "BSSB uniform"

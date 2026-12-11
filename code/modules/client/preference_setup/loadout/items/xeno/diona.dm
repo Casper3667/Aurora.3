@@ -42,6 +42,7 @@ ABSTRACT_TYPE(/datum/gear/suit/diona)
 	flags = GEAR_NO_SELECTION
 
 /datum/gear/uniform/diona/narrows
+	has_rolled_state = FALSE
 	display_name = "antiquated hephaestus prison uniform"
 	description = "An old prison uniform, tattered with age. A Hephaestus logo has been haphazardly stitched to the shoulder, and a band of green circles around the middle."
 	path = /obj/item/clothing/under/diona/narrows
@@ -68,6 +69,7 @@ ABSTRACT_TYPE(/datum/gear/suit/diona)
 	culture_restriction = list(/singleton/origin_item/culture/narrows)
 
 /datum/gear/uniform/diona/hieroaetherian_tunic
+	has_rolled_state = FALSE
 	display_name = "traditional hieroaetherian tunic"
 	description = "A traditional tunic worn on Hieroaetheria, made up of several colorful fabrics and adorned with a seemingly still-living, bioluminescent Starvine."
 	path = /obj/item/clothing/under/diona/hieroaetherian_tunic
@@ -76,6 +78,7 @@ ABSTRACT_TYPE(/datum/gear/suit/diona)
 	culture_restriction = list(/singleton/origin_item/culture/hieroaetheria)
 
 /datum/gear/uniform/diona/ekane
+	has_rolled_state = FALSE
 	display_name = "woven ekane dress"
 	description = "A blue, seemingly high-quality dress with a colorful strap of fabric running along it, typically seen by Dionae hailing from the Hieroaetherian Ekane."
 	path = /obj/item/clothing/under/diona/ekane
@@ -431,6 +434,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/diona)
 	origin_restriction = list(/singleton/origin_item/origin/dionae_wasteland, /singleton/origin_item/origin/rokz, /singleton/origin_item/origin/serz)
 
 /datum/gear/uniform/diona/zozo
+	has_rolled_state = FALSE
 	display_name = "dionae zozo top"
 	path = /obj/item/clothing/under/unathi/zozo
 	whitelisted = list(SPECIES_DIONA, SPECIES_DIONA_COEUS)
@@ -461,6 +465,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/diona)
 	flags = GEAR_HAS_DESC_SELECTION
 
 /datum/gear/uniform/diona/mogazali
+	has_rolled_state = FALSE
 	display_name = "diona mogazali attire"
 	path = /obj/item/clothing/under/unathi/mogazali
 	whitelisted = list(SPECIES_DIONA, SPECIES_DIONA_COEUS)
@@ -477,6 +482,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/diona)
 	gear_tweaks += new /datum/gear_tweak/path(mogazali)
 
 /datum/gear/uniform/diona/jizixi
+	has_rolled_state = FALSE
 	display_name = "dionae jizixi dress"
 	path = /obj/item/clothing/under/unathi/jizixi
 	whitelisted = list(SPECIES_DIONA, SPECIES_DIONA_COEUS)
@@ -495,6 +501,7 @@ ABSTRACT_TYPE(/datum/gear/accessory/diona)
 	gear_tweaks += new /datum/gear_tweak/path(jizixi)
 
 /datum/gear/uniform/diona/jizixi_colorable
+	has_rolled_state = FALSE
 	display_name = "jizixi dress (colorable)"
 	path = /obj/item/clothing/under/unathi/jizixi/colorable
 	whitelisted = list(SPECIES_DIONA, SPECIES_DIONA_COEUS)

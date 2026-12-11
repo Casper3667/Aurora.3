@@ -116,6 +116,7 @@
 	gear_tweaks += new /datum/gear_tweak/path(idris)
 
 /datum/gear/uniform/goldendeep
+	has_rolled_state = FALSE
 	display_name = "golden deep outfit selection"
 	description = "A selection of formal outfits worn by members of the Golden Deep."
 	path = /obj/item/clothing/under/goldendeep
@@ -182,6 +183,7 @@ ABSTRACT_TYPE(/datum/gear/augment/machine)
 	flags = GEAR_HAS_NAME_SELECTION | GEAR_HAS_DESC_SELECTION | GEAR_HAS_COLOR_SELECTION | GEAR_HAS_ACCENT_COLOR_SELECTION
 
 /datum/gear/uniform/goldendeepshirt
+	has_rolled_state = FALSE
 	display_name = "golden deep shirt selection"
 	description = "A selection of shirts and other tops worn by members of the Golden Deep."
 	path = /obj/item/clothing/accessory/goldendeep
@@ -247,6 +249,7 @@ ABSTRACT_TYPE(/datum/gear/augment/machine)
 
 // Hoplan uniforms are restricted to Golden Deep Consulars and Diplomatic Aides. As military uniforms, they aren't something you'd see among the general crew.
 /datum/gear/uniform/goldendeephoplan
+	has_rolled_state = FALSE
 	display_name = "golden deep hoplan uniform"
 	description = "An ornate piece of clothing usually worn by members of the Hoplan, but known to circulate elsewhere."
 	path = /obj/item/clothing/under/goldendeep/hoplan
@@ -264,6 +267,7 @@ ABSTRACT_TYPE(/datum/gear/augment/machine)
 	culture_restriction = list(/singleton/origin_item/culture/golden_deep)
 
 /datum/gear/uniform/goldendeepporter
+	has_rolled_state = FALSE
 	display_name = "golden deep porter uniform"
 	description = "A plain and durable suit popular among the menial synthetics fo the Golden Deep, but known to ciculate elsewhere."
 	path = /obj/item/clothing/under/goldendeep/porter

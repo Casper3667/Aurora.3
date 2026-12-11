@@ -9,6 +9,7 @@
 	path = /obj/item/clothing/under/dress/offworlder
 
 /datum/gear/uniform/offworlder/skirt
+	has_rolled_state = FALSE
 	display_name = "CR skirt"
 	path = /obj/item/clothing/under/dress/offworlder/skirt
 
