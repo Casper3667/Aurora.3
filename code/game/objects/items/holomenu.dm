@@ -145,6 +145,7 @@
 	. += "Note that holodecks do not support RAVE MODE."
 
 /obj/item/holomenu/holodeck/attack_hand(mob/user)
+	SHOULD_CALL_PARENT(FALSE) // The parent already opens a text prompt; this subtype supplies its own.
 	var/new_text = sanitize(tgui_input_text(user, "Enter new text for the hologram to display.", "Hologram Display", html2pencode(menu_text, TRUE), multiline = TRUE, encode = FALSE, preview_context = get_pencode_preview_context(FALSE, TRUE, TRUE, FALSE, MAX_MESSAGE_LEN)))
 	if(!isnull(new_text))
 		menu_text = pencode2html(new_text)
