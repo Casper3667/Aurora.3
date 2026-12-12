@@ -801,7 +801,7 @@
 				flavor_texts[href_list["flavor_change"]] = msg
 				return
 			if("ooc")
-				var/msg = sanitize(input(usr,"Update the OOC notes and preferences for your character. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(flavor_texts["ooc"])) as message, extra = 0)
+				var/msg = sanitize(input(usr,"Update the OOC notes for your character. Examples could be mentioning antags are free to kill you without escalation or that a character is intentionally a bastard IC. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(flavor_texts["ooc"])) as message, extra = 0)
 				flavor_texts["ooc"] = msg
 				return
 			else

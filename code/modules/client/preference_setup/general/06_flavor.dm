@@ -217,7 +217,7 @@
 				if(CanUseTopic(user))
 					pref.flavor_texts[href_list["flavor_text"]] = msg
 			if("ooc")
-				var/msg = sanitize(input(usr,"Set the OOC notes and preferences for your character. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(pref.flavor_texts["ooc"])) as message, extra = 0)
+				var/msg = sanitize(input(usr,"Set the OOC notes for your character. Examples could be mentioning antags are free to kill you without escalation or that a character is intentionally a bastard IC. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(pref.flavor_texts["ooc"])) as message, extra = 0)
 				if(CanUseTopic(user))
 					pref.flavor_texts["ooc"] = msg
 			else
