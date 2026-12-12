@@ -241,7 +241,7 @@
 			return TOPIC_REFRESH
 		new_portrait_url = normalize_character_portrait_url(new_portrait_url)
 		if(!new_portrait_url)
-			tgui_alert(user, "That is not a supported character portrait address. It must be a direct HTTPS PNG, JPEG, GIF, or WebP image under [GLOB.config.character_portrait_image_url_prefix].", "Invalid Portrait URL", list("OK"))
+			tgui_alert(user, "That is not a supported character portrait address. It must be a direct HTTPS PNG, JPEG, or WebP image under [GLOB.config.character_portrait_image_url_prefix].", "Invalid Portrait URL", list("OK"))
 			return TOPIC_NOACTION
 		pref.flavor_texts["portrait"] = new_portrait_url
 		return TOPIC_REFRESH

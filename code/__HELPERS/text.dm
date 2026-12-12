@@ -378,7 +378,7 @@
 
 	var/image_path = copytext(url, length(allowed_prefix) + 1)
 	var/lower_image_path = lowertext(image_path)
-	var/static/regex/image_path_format = regex(@"^[a-z0-9%._~()+,\-/]+\.(png|jpe?g|gif|webp)$", "i")
+	var/static/regex/image_path_format = regex(@"^[a-z0-9%._~()+,\-/]+\.(png|jpe?g|webp)$", "i")
 	if(!image_path_format.Find(image_path))
 		return
 	// Prevent encoded or literal traversal from escaping the configured directory.
