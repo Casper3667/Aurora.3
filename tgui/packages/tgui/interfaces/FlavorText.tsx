@@ -70,7 +70,7 @@ export const FlavorText = (props) => {
                 </Section>
               </Stack.Item>
               <Stack.Item grow>
-                <Section title="OOC Flavor Text" fill scrollable>
+                <Section title="OOC Notes" fill scrollable>
                   <FlavorTextBody text={data.ooc_flavor_text} />
                 </Section>
               </Stack.Item>

@@ -3,4 +3,4 @@ author: TheGreyWolf
 delete-after: True
 
 changes:
-  - rscadd: "Added the ability to display portraits and OOC flavor text."
+  - rscadd: "Added the ability to display portraits and OOC Notes."

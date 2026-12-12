@@ -797,15 +797,21 @@
 				src << browse(null, "window=flavor_changes")
 				return
 			if("general")
-				var/msg = sanitize(input(usr,"Update the general description of your character. This will be shown regardless of clothing.","Flavor Text",html_decode(flavor_texts[href_list["flavor_change"]])) as message, extra = 0)
+				var/msg = tgui_input_text(usr, "Update the general description of your character. This will be shown regardless of clothing.", "Flavor Text", html_decode(flavor_texts[href_list["flavor_change"]]), multiline = TRUE)
+				if(isnull(msg))
+					return
 				flavor_texts[href_list["flavor_change"]] = msg
 				return
 			if("ooc")
-				var/msg = sanitize(input(usr,"Update the OOC notes for your character. Examples could be mentioning antags are free to kill you without escalation or that a character is intentionally a bastard IC. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(flavor_texts["ooc"])) as message, extra = 0)
+				var/msg = tgui_input_text(usr, "Update the OOC notes for your character. This could be anything you want people to know about your character OOCly, such as mentioning that antagonists are free to kill you without escalation, or that your character intentionally behaves a certain way. These will be shown separately from their physical description.", "OOC Notes", html_decode(flavor_texts["ooc"]), multiline = TRUE)
+				if(isnull(msg))
+					return
 				flavor_texts["ooc"] = msg
 				return
 			else
-				var/msg = sanitize(input(usr,"Update the flavor text for your [href_list["flavor_change"]].","Flavor Text",html_decode(flavor_texts[href_list["flavor_change"]])) as message, extra = 0)
+				var/msg = tgui_input_text(usr, "Update the flavor text for your [href_list["flavor_change"]].", "Flavor Text", html_decode(flavor_texts[href_list["flavor_change"]]), multiline = TRUE)
+				if(isnull(msg))
+					return
 				flavor_texts[href_list["flavor_change"]] = msg
 				set_flavor()
 				return

@@ -213,16 +213,16 @@
 	if(href_list["flavor_text"])
 		switch(href_list["flavor_text"])
 			if("general")
-				var/msg = sanitize(input(usr,"Give a general description of your character. This will be shown regardless of clothing.","Flavor Text",html_decode(pref.flavor_texts[href_list["flavor_text"]])) as message, extra = 0)
-				if(CanUseTopic(user))
+				var/msg = tgui_input_text(user, "Give a general description of your character. This will be shown regardless of clothing.", "Flavor Text", html_decode(pref.flavor_texts[href_list["flavor_text"]]), multiline = TRUE)
+				if(!isnull(msg) && CanUseTopic(user))
 					pref.flavor_texts[href_list["flavor_text"]] = msg
 			if("ooc")
-				var/msg = sanitize(input(usr,"Set the OOC notes for your character. Examples could be mentioning antags are free to kill you without escalation or that a character is intentionally a bastard IC. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(pref.flavor_texts["ooc"])) as message, extra = 0)
-				if(CanUseTopic(user))
+				var/msg = tgui_input_text(user, "Set the OOC notes for your character. This could be anything you want people to know about your character OOCly, such as mentioning that antagonists are free to kill you without escalation, or that your character intentionally behaves a certain way. These will be shown separately from their physical description.", "OOC Notes", html_decode(pref.flavor_texts["ooc"]), multiline = TRUE)
+				if(!isnull(msg) && CanUseTopic(user))
 					pref.flavor_texts["ooc"] = msg
 			else
-				var/msg = sanitize(input(usr,"Set the flavor text for your [href_list["flavor_text"]].","Flavor Text",html_decode(pref.flavor_texts[href_list["flavor_text"]])) as message, extra = 0)
-				if(CanUseTopic(user))
+				var/msg = tgui_input_text(user, "Set the flavor text for your [href_list["flavor_text"]].", "Flavor Text", html_decode(pref.flavor_texts[href_list["flavor_text"]]), multiline = TRUE)
+				if(!isnull(msg) && CanUseTopic(user))
 					pref.flavor_texts[href_list["flavor_text"]] = msg
 		return TOPIC_REFRESH
 
@@ -249,12 +249,12 @@
 	else if(href_list["flavour_text_robot"])
 		switch(href_list["flavour_text_robot"])
 			if("Default")
-				var/msg = sanitize(input(usr,"Set the default flavour text for your robot. It will be used for any module without individual setting.","Flavour Text",html_decode(pref.flavour_texts_robot["Default"])) as message, extra = 0)
-				if(CanUseTopic(user))
+				var/msg = tgui_input_text(user, "Set the default flavour text for your robot. It will be used for any module without individual setting.", "Flavour Text", html_decode(pref.flavour_texts_robot["Default"]), multiline = TRUE)
+				if(!isnull(msg) && CanUseTopic(user))
 					pref.flavour_texts_robot[href_list["flavour_text_robot"]] = msg
 			else
-				var/msg = sanitize(input(usr,"Set the flavour text for your robot with [href_list["flavour_text_robot"]] module. If you leave this empty, default flavour text will be used for this module.","Flavour Text",html_decode(pref.flavour_texts_robot[href_list["flavour_text_robot"]])) as message, extra = 0)
-				if(CanUseTopic(user))
+				var/msg = tgui_input_text(user, "Set the flavour text for your robot with [href_list["flavour_text_robot"]] module. If you leave this empty, default flavour text will be used for this module.", "Flavour Text", html_decode(pref.flavour_texts_robot[href_list["flavour_text_robot"]]), multiline = TRUE)
+				if(!isnull(msg) && CanUseTopic(user))
 					pref.flavour_texts_robot[href_list["flavour_text_robot"]] = msg
 		return TOPIC_REFRESH
 
