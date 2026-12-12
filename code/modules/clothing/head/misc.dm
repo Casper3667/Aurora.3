@@ -72,7 +72,7 @@
 	name = "silversun flower pin"
 	desc = "A Silversun dawnflower pin, named after the same flower. This particular version is an artificial recreation, and lacks the distinctive bioluminescence of the original."
 
-/obj/item/clothing/head/pin/ribbon
+ABSTRACT_TYPE(/obj/item/clothing/head/pin/ribbon)
 	name = "hair ribbon parent item"
 	desc = DESC_PARENT
 	icon = 'icons/obj/item/clothing/head/hair_ribbons.dmi'
@@ -109,11 +109,6 @@
 	item_state = "tophat"
 	siemens_coefficient = 0.9
 
-/obj/item/clothing/head/redcoat
-	name = "redcoat's hat"
-	icon_state = "redcoat"
-	desc = "<i>'I guess it's a redhead.'</i>"
-
 /obj/item/clothing/head/mailman
 	name = "station cap"
 	icon_state = "mailman"
@@ -128,8 +123,8 @@
 /obj/item/clothing/head/syndicatefake
 	name = "red space-helmet replica"
 	item_state_slots = list(
-		slot_l_hand_str = "syndicate-helm-black-red",
-		slot_r_hand_str = "syndicate-helm-black-red"
+		BP_L_HAND = "syndicate-helm-black-red",
+		BP_R_HAND = "syndicate-helm-black-red"
 		)
 	icon_state = "syndicate"
 	desc = "A plastic replica of a bloodthirsty mercenary's space helmet, you'll look just like a real murderous criminal operative in this! This is a toy, it is not made for use in space!"
@@ -140,6 +135,7 @@
 /obj/item/clothing/head/cardborg
 	name = "cardborg helmet"
 	desc = "A helmet made out of a box."
+	default_material = MATERIAL_CARDBOARD
 	icon_state = "cardborg_h"
 	item_state = "cardborg_h"
 	flags_inv = HIDEMASK|HIDEEARS|HIDEEYES|HIDEFACE
@@ -150,6 +146,7 @@
 /obj/item/clothing/head/justice
 	name = "justice hat"
 	desc = "Fight for what's righteous!"
+	icon = 'icons/obj/item/clothing/head/head.dmi'
 	icon_state = "justicered"
 	flags_inv = BLOCKHAIR
 	body_parts_covered = HEAD|EYES
@@ -240,8 +237,8 @@
 	desc = "Bkaw!"
 	icon_state = "chickenhead"
 	item_state_slots = list(
-		slot_l_hand_str = "chickensuit",
-		slot_r_hand_str = "chickensuit"
+		BP_L_HAND = "chickensuit",
+		BP_R_HAND = "chickensuit"
 		)
 	sprite_sheets = list(
 		BODYTYPE_VAURCA_BULWARK = 'icons/mob/species/bulwark/head.dmi'
@@ -262,8 +259,8 @@
 	desc = "A stylish monstrosity unearthed from Earth's Renaissance period. With this most distinguish'd wig, you'll be ready for your next soiree!"
 	icon_state = "philosopher_wig"
 	item_state_slots = list(
-		slot_l_hand_str = "pwig",
-		slot_r_hand_str = "pwig"
+		BP_L_HAND = "pwig",
+		BP_R_HAND = "pwig"
 		)
 	flags_inv = BLOCKHAIR
 	siemens_coefficient = 2.0 //why is it so conductive?!
@@ -386,6 +383,7 @@
 /obj/item/clothing/head/sunflower_crown
 	name = "sunflower crown"
 	desc = "A flower crown weaved with sunflowers."
+	maxhealth = 60
 	icon_state = "sunflower_crown"
 	item_state = "sunflower_crown"
 	body_parts_covered = 0
@@ -395,6 +393,7 @@
 /obj/item/clothing/head/lavender_crown
 	name = "harebell crown"
 	desc = "A flower crown weaved with harebells."
+	maxhealth = 60
 	icon_state = "lavender_crown"
 	item_state = "lavender_crown"
 	body_parts_covered = 0
@@ -404,6 +403,7 @@
 /obj/item/clothing/head/poppy_crown
 	name = "poppy crown"
 	desc = "A flower crown weaved with poppies."
+	maxhealth = 60
 	icon_state = "poppy_crown"
 	item_state = "poppy_crown"
 	body_parts_covered = 0
@@ -428,6 +428,7 @@
 /obj/item/clothing/head/papersack
 	name = "paper sack hat"
 	desc = "A paper sack with crude holes cut out for eyes. Useful for hiding one's identity or ugliness."
+	default_material = MATERIAL_PAPER
 	icon_state = "papersack"
 	flags_inv = BLOCKHEADHAIR
 
@@ -507,8 +508,8 @@
 /obj/item/clothing/head/sol/dress/marine
 	name = "sol marine peaked cap"
 	desc = "A green cap issued as part of the Sol Alliance marine service and dress uniforms."
-	icon_state = "whitepeakcap"
-	item_state = "whitepeakcap"
+	icon_state = "navy_cap_senioroff"
+	item_state = "navy_cap_senioroff"
 
 //solarian army
 
@@ -560,8 +561,8 @@
 /obj/item/clothing/head/sol/army/service/general
 	name = "sol army general peaked cap"
 	desc = "A green peaked cap issued as part of Solarian Army service uniforms. A large gold pin of the ASSN seal is attached to the peak and leaf-shaped embellishments rap around the visor. A Brigadier General, Major General, Lieutenant General or full General should wear this."
-	icon_state = "army_cap_general"
-	item_state = "army_cap_general"
+	icon_state = "army_cap_senioroff"
+	item_state = "army_cap_senioroff"
 
 /obj/item/clothing/head/sol/army/service/garrison
 	name = "sol army garrison cap"

@@ -171,6 +171,7 @@
 	return data
 
 /obj/structure/machinery/computer/general_air_control/attack_hand(mob/user)
+	. = ..()
 	ui_interact(user)
 
 /obj/structure/machinery/computer/general_air_control/ui_interact(mob/user, var/datum/tgui/ui)
@@ -211,16 +212,6 @@
 	var/max_input_flow_setting = ATMOS_DEFAULT_VOLUME_PUMP + 500
 	var/max_pressure_setting = MAX_VENT_PRESSURE
 	circuit = /obj/item/circuitboard/air_management/tank_control
-
-/obj/structure/machinery/computer/general_air_control/large_tank_control/terminal
-	icon = 'icons/obj/modular_computers/modular_terminal.dmi'
-	icon_screen = "tank"
-	icon_keyboard = "atmos_key"
-	icon_keyboard_emis = "atmos_key_mask"
-	is_connected = TRUE
-	has_off_keyboards = TRUE
-	can_pass_under = FALSE
-	light_power_on = 1
 
 /obj/structure/machinery/computer/general_air_control/large_tank_control/wall
 	icon = 'icons/obj/modular_computers/modular_telescreen.dmi'

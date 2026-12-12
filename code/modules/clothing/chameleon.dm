@@ -140,7 +140,7 @@
 /obj/item/clothing/suit/chameleon/Initialize()
 	. = ..()
 	if(!clothing_choices)
-		var/blocked = list(src.type, /obj/item/clothing/suit/cyborg_suit, /obj/item/clothing/suit/justice)
+		var/blocked = list(src.type, /obj/item/clothing/suit/justice)
 		clothing_choices = generate_chameleon_choices(/obj/item/clothing/suit, blocked)
 
 /obj/item/clothing/suit/chameleon/emp_act(severity) //Because we don't have psych for all slots right now but still want a downside to EMP.  In this case your cover's blown.
@@ -191,7 +191,7 @@
 /obj/item/clothing/suit/armor/chameleon/Initialize()
 	. = ..()
 	if(!clothing_choices)
-		var/blocked = list(src.type, /obj/item/clothing/suit/cyborg_suit, /obj/item/clothing/suit/justice)
+		var/blocked = list(src.type, /obj/item/clothing/suit/justice)
 		clothing_choices = generate_chameleon_choices(/obj/item/clothing/suit, blocked)
 
 /obj/item/clothing/suit/armor/chameleon/emp_act(severity) //Because we don't have psych for all slots right now but still want a downside to EMP.  In this case your cover's blown.
@@ -223,6 +223,7 @@
 /obj/item/clothing/head/helmet/chameleon
 	name = "standard helmet"
 	desc = "A standard helmet that upon closer inspection reveal a holographic cloaker that allows it to change its appearance. It seems to have a small dial on the inside."
+	maxhealth = 200
 	icon = 'icons/obj/item/clothing/head/modular_armor_helmets.dmi'
 	icon_state = "helm_generic"
 	item_state = "helm_generic"
@@ -543,15 +544,13 @@
 	update_icon()
 	if (ismob(src.loc))
 		var/mob/M = src.loc
-		M.update_inv_r_hand()
-		M.update_inv_l_hand()
+		M.update_inv_hands()
 
 /obj/item/gun/energy/chameleon/disguise(var/newtype)
 	var/obj/item/gun/copy = ..()
 
 	flags_inv = copy.flags_inv
 	fire_sound = copy.fire_sound
-	fire_sound_text = copy.fire_sound_text
 
 	var/obj/item/gun/energy/E = copy
 	if(istype(E))
@@ -575,5 +574,4 @@
 	//so our overlays update.
 	if (ismob(src.loc))
 		var/mob/M = src.loc
-		M.update_inv_r_hand()
-		M.update_inv_l_hand()
+		M.update_inv_hands()

@@ -1,6 +1,6 @@
 
 //Hat Station 13
-/obj/item/clothing/head/collectable
+ABSTRACT_TYPE(/obj/item/clothing/head/collectable)
 	name = "collectable hat"
 	desc = "A rare collectable hat."
 
@@ -20,8 +20,8 @@
 	desc = "Hiss hiss hiss!"
 	icon_state = "xenos"
 	item_state_slots = list(
-		slot_l_hand_str = "xenos_helm",
-		slot_r_hand_str = "xenos_helm"
+		BP_L_HAND = "xenos_helm",
+		BP_R_HAND = "xenos_helm"
 		)
 	body_parts_covered = HEAD|FACE|EYES
 
@@ -34,6 +34,7 @@
 /obj/item/clothing/head/collectable/paper
 	name = "collectable paper hat"
 	desc = "What looks like an ordinary paper hat, is actually a rare and valuable collector's edition paper hat. Keep away from water, fire and Librarians."
+	default_material = MATERIAL_PAPER
 	icon_state = "paper"
 	item_state = "paper"
 	body_parts_covered = 0
@@ -49,13 +50,16 @@
 /obj/item/clothing/head/collectable/captain
 	name = "collectable captain's hat"
 	desc = "A Collectable Hat that'll make you look just like a real comdom!"
-	icon_state = "captain"
+	icon = 'icons/obj/item/clothing/department_uniforms/command.dmi'
+	icon_state = "caphat"
 	item_state = "caphat"
 
 /obj/item/clothing/head/collectable/police
 	name = "collectable police officer's hat"
 	desc = "A Collectable Police Officer's Hat. This hat emphasizes that you are THE LAW."
-	icon_state = "policehelm"
+	icon = 'icons/obj/item/clothing/head/konyang.dmi'
+	icon_state = "konyang_police_hat"
+	item_state = "konyang_police_hat"
 
 /obj/item/clothing/head/collectable/beret
 	name = "collectable beret"
@@ -80,10 +84,12 @@
 /obj/item/clothing/head/collectable/flatcap
 	name = "collectable flat cap"
 	desc = "A Collectible farmer's Flat Cap!"
+	icon = 'icons/obj/item/clothing/head/flat_cap.dmi'
+	contained_sprite = TRUE
 	icon_state = "flat_cap"
 	item_state_slots = list(
-		slot_l_hand_str = "detective",
-		slot_r_hand_str = "detective"
+		BP_L_HAND = "detective",
+		BP_R_HAND = "detective"
 		)
 
 /obj/item/clothing/head/collectable/pirate
@@ -105,6 +111,8 @@
 /obj/item/clothing/head/collectable/hardhat
 	name = "collectable hard hat"
 	desc = "WARNING! Offers no real protection, or luminosity, but it is damn fancy!"
+	icon = 'icons/obj/item/clothing/hats/hardhats.dmi'
+	contained_sprite = TRUE
 	icon_state = "hardhat_yellow"
 
 /obj/item/clothing/head/collectable/thunderdome
