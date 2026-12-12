@@ -476,16 +476,18 @@
 		to_chat(src, "<h2 class='alert'>OOC Warning:</h2>")
 		to_chat(src, SPAN_ALERT("Your flavor text is likely out of date! <a href='byond://?src=[REF(src)];flavor_change=1'>Change</a>"))
 
-/mob/proc/print_flavor_text(has_artwork = FALSE)
-	if ((flavor_text && flavor_text != "") || has_artwork)
+/mob/proc/print_flavor_text(has_artwork = FALSE, has_ooc = FALSE)
+	if ((flavor_text && flavor_text != "") || has_artwork || has_ooc)
 		var/msg = replacetext(flavor_text, "\n", " ")
-		if(length(msg) <= 40 && !has_artwork)
+		if(length(msg) <= 40 && !has_artwork && !has_ooc)
 			return "<span class='message linkify'>[msg]</span>"
+		var/view_label = "view flavor text"
+		if(has_artwork)
+			view_label = (msg || has_ooc) ? "more... (flavor text + artwork)" : "view character artwork"
 		if(!msg)
-			return "<a href='byond://?src=[REF(src)];flavor_more=1'>View character artwork...</a>"
+			return "<a href='byond://?src=[REF(src)];flavor_more=1'>[view_label]</a>"
 		var/preview = length(msg) > 40 ? "[copytext_preserve_html(msg, 1, 37)]..." : msg
-		var/more_label = has_artwork ? "More... (includes character artwork)" : "More..."
-		return "<span class='message linkify'>[preview]</span> <a href='byond://?src=[REF(src)];flavor_more=1'>[more_label]</a>"
+		return "<span class='message linkify'>[preview]</span> <a href='byond://?src=[REF(src)];flavor_more=1'>[view_label]</a>"
 
 /mob/verb/abandon_mob()
 	set name = "Respawn"
@@ -652,10 +654,12 @@
 
 	if(href_list["flavor_more"])
 		var/portrait_url
+		var/ooc_flavor_text
 		if(ishuman(src))
 			var/mob/living/carbon/human/human_mob = src
 			portrait_url = normalize_character_portrait_url(human_mob.flavor_texts["portrait"])
-		var/datum/tgui_module/flavor_text/FT = new /datum/tgui_module/flavor_text(usr, capitalize_first_letters(name), flavor_text, portrait_url)
+			ooc_flavor_text = human_mob.flavor_texts["ooc"]
+		var/datum/tgui_module/flavor_text/FT = new /datum/tgui_module/flavor_text(usr, capitalize_first_letters(name), flavor_text, portrait_url, ooc_flavor_text)
 		FT.ui_interact(usr)
 
 	if(href_list["accent_tag"])

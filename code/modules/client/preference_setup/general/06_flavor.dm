@@ -13,6 +13,7 @@
 	S["flavor_texts_legs"]    >> pref.flavor_texts["legs"]
 	S["flavor_texts_feet"]    >> pref.flavor_texts["feet"]
 	S["portrait_url"]         >> pref.flavor_texts["portrait"]
+	S["flavor_texts_ooc"]     >> pref.flavor_texts["ooc"]
 
 	//Flavour text for robots.
 	S["flavour_texts_robot_Default"] >> pref.flavour_texts_robot["Default"]
@@ -33,6 +34,7 @@
 	S["flavor_texts_legs"]    << pref.flavor_texts["legs"]
 	S["flavor_texts_feet"]    << pref.flavor_texts["feet"]
 	S["portrait_url"]         << pref.flavor_texts["portrait"]
+	S["flavor_texts_ooc"]     << pref.flavor_texts["ooc"]
 
 	S["flavour_texts_robot_Default"] << pref.flavour_texts_robot["Default"]
 	for(var/module in GLOB.robot_module_types)
@@ -53,6 +55,7 @@
 		"flavour_legs" = "flavor_texts/legs",
 		"flavour_feet" = "flavor_texts/feet",
 		"portrait_url" = "flavor_texts/portrait",
+		"flavour_ooc" = "flavor_texts/ooc",
 		"robot_default" = "flavour_texts_robot/Default",
 		"signature" = "signature",
 		"signature_font" = "signfont"
@@ -83,6 +86,7 @@
 		"flavour_legs",
 		"flavour_feet",
 		"portrait_url",
+		"flavour_ooc",
 		"robot_default",
 		"signature",
 		"signature_font",
@@ -107,6 +111,7 @@
 		"flavour_legs" = pref.flavor_texts["legs"],
 		"flavour_feet" = pref.flavor_texts["feet"],
 		"portrait_url" = pref.flavor_texts["portrait"],
+		"flavour_ooc" = pref.flavor_texts["ooc"],
 		"robot_default" = pref.flavour_texts_robot["Default"],
 		"signature" = pref.signature,
 		"signature_font" = pref.signfont
@@ -128,6 +133,7 @@
 	var/list/character_fields = list()
 	var/list/flavor_labels = list(
 		"general" = "General",
+		"ooc" = "OOC",
 		"head" = "Head",
 		"face" = "Face",
 		"eyes" = "Eyes",
@@ -210,6 +216,10 @@
 				var/msg = sanitize(input(usr,"Give a general description of your character. This will be shown regardless of clothing.","Flavor Text",html_decode(pref.flavor_texts[href_list["flavor_text"]])) as message, extra = 0)
 				if(CanUseTopic(user))
 					pref.flavor_texts[href_list["flavor_text"]] = msg
+			if("ooc")
+				var/msg = sanitize(input(usr,"Set the OOC notes and preferences for your character. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(pref.flavor_texts["ooc"])) as message, extra = 0)
+				if(CanUseTopic(user))
+					pref.flavor_texts["ooc"] = msg
 			else
 				var/msg = sanitize(input(usr,"Set the flavor text for your [href_list["flavor_text"]].","Flavor Text",html_decode(pref.flavor_texts[href_list["flavor_text"]])) as message, extra = 0)
 				if(CanUseTopic(user))

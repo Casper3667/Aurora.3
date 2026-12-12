@@ -797,8 +797,12 @@
 				src << browse(null, "window=flavor_changes")
 				return
 			if("general")
-				var/msg = sanitize(input(usr,"Update the general description of your character. This will be shown regardless of clothing, and may include OOC notes and preferences.","Flavor Text",html_decode(flavor_texts[href_list["flavor_change"]])) as message, extra = 0)
+				var/msg = sanitize(input(usr,"Update the general description of your character. This will be shown regardless of clothing.","Flavor Text",html_decode(flavor_texts[href_list["flavor_change"]])) as message, extra = 0)
 				flavor_texts[href_list["flavor_change"]] = msg
+				return
+			if("ooc")
+				var/msg = sanitize(input(usr,"Update the OOC notes and preferences for your character. These will be shown separately from their physical description.","OOC Flavor Text",html_decode(flavor_texts["ooc"])) as message, extra = 0)
+				flavor_texts["ooc"] = msg
 				return
 			else
 				var/msg = sanitize(input(usr,"Update the flavor text for your [href_list["flavor_change"]].","Flavor Text",html_decode(flavor_texts[href_list["flavor_change"]])) as message, extra = 0)
@@ -1744,6 +1748,8 @@
 
 	flavor_text = ""
 	for (var/T in flavor_texts)
+		if(T == "portrait" || T == "ooc")
+			continue
 		if(flavor_texts[T] && flavor_texts[T] != "")
 			if((T == "general") || (T == BP_HEAD && head_exposed) || (T == "face" && face_exposed) || (T == BP_EYES && eyes_exposed) || (T == "torso" && torso_exposed) || (T == "arms" && arms_exposed) || (T == "hands" && hands_exposed) || (T == "legs" && legs_exposed) || (T == "feet" && feet_exposed))
 				flavor_text += flavor_texts[T]
@@ -1751,7 +1757,7 @@
 	if(!shrink)
 		return flavor_text
 	else
-		return ..(!!normalize_character_portrait_url(flavor_texts["portrait"]))
+		return ..(!!normalize_character_portrait_url(flavor_texts["portrait"]), !!flavor_texts["ooc"])
 
 /mob/living/carbon/human/getDNA()
 	if(species.flags & NO_SCAN)
