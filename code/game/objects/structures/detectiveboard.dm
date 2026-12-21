@@ -24,6 +24,7 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 /obj/structure/noticeboard/caseboard
 	name = "caseboard"
 	desc = "A corkboard for arranging evidence and linking it together with red string."
+	// Used only to clamp the board's icon state; physical evidence is limited per case.
 	notice_limit = 20
 	use_tgui = TRUE
 	/// Prevents two asynchronous attachment prompts from taking the same item.
@@ -78,9 +79,6 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 
 	if(!length(cases) || current_case < 1 || current_case > length(cases))
 		to_chat(user, SPAN_WARNING("Create or select a case before adding evidence."))
-		return TRUE
-	if(notices >= notice_limit)
-		to_chat(user, SPAN_WARNING("[src] cannot hold any more evidence."))
 		return TRUE
 	var/datum/detective_board_case/selected_case = cases[current_case]
 	if(length(selected_case.evidence) >= DETECTIVE_BOARD_MAX_EVIDENCE_PER_CASE)
@@ -771,7 +769,7 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 					evidence_type = DETECTIVE_BOARD_EVIDENCE_NOTE
 
 				var/obj/item/evidence_item
-				if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO && notices < notice_limit && length(saved_evidence["photo_save_data"]))
+				if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO && length(saved_evidence["photo_save_data"]))
 					try
 						var/savefile/photo_save = get_dummy_savefile()
 						photo_save.ImportText("/", saved_evidence["photo_save_data"])
@@ -805,7 +803,7 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 							notices++
 					catch
 						// Keep the visual-only card below if legacy or malformed icon data cannot be restored.
-				else if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER && notices < notice_limit)
+				else if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER)
 					var/obj/item/paper/paper = new(src)
 					var/paper_name = sanitizeSafe(saved_evidence["paper_name"], MAX_NAME_LEN, FALSE)
 					if(!length(paper_name))
@@ -813,8 +811,6 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 					paper.set_content(paper_name, saved_evidence["paper_text"], adddefaultfont = FALSE)
 					evidence_item = paper
 					notices++
-				else if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PAPER)
-					evidence_type = DETECTIVE_BOARD_EVIDENCE_NOTE
 
 				var/datum/detective_board_evidence/evidence = new(evidence_name, evidence_description, evidence_item, evidence_type)
 				evidence.x = clamp(saved_evidence["x"] * coordinate_scale, 0, DETECTIVE_BOARD_MAX_EVIDENCE_X)
