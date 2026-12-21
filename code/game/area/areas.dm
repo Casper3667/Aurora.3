@@ -12,6 +12,7 @@
 	/// Bitflag (Any of `AREA_FLAG_*`). See "code\__DEFINES\misc.dm".
 	var/area_flags
 	/// Color of this area on the holomap. Must be a hex color (as string) or null.
+	/// If this is null, and `color` is set, then uses that color for the holomap.
 	var/holomap_color
 
 	/// Do we have an active fire alarm?
@@ -125,6 +126,12 @@
 	/// `> 100`: 1 guaranteed dirt per 100, plus the remainder as a chance for an extra (150 = 1 guaranteed + 50% chance for a 2nd).
 	var/generate_dirt = null
 
+	/// Percentage chance (0-100) for simulated floors in this area to spawn persistent variable-alpha grime on round start.
+	var/persistent_dirt_chance = 0
+
+	/// Base `turf.dirt` value (51-100) applied when persistent grime spawns on a floor tile.
+	var/persistent_dirt_level = 0
+
 /**
  * Don't move this to Initialize(). Things in here need to run before SSatoms does.
  */
@@ -140,6 +147,9 @@
 /area/Initialize(mapload)
 	if(ambience && !islist(ambience))
 		ambience = list(ambience)
+
+	if(!holomap_color && color)
+		holomap_color = color
 
 	icon_state = "white"
 	color = null
@@ -498,7 +508,7 @@
 
 	if(istype(mob,/mob/living/carbon/human/))
 		var/mob/living/carbon/human/H = mob
-		if(H.Check_Shoegrip(FALSE))
+		if(isoffworlder(H) || H.Check_Shoegrip(FALSE))
 			return
 
 		if(H.m_intent == M_RUN)
