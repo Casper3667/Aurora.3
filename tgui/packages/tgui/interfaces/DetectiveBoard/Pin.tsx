@@ -9,7 +9,6 @@ type Props = {
   evidence: DataEvidence;
   isConnecting: boolean;
   onStartConnecting: (evidence: DataEvidence, mousePos: Coordinates) => void;
-  onConnected: (evidence: DataEvidence) => void;
   onPinMouseUp: (evidence: DataEvidence) => void;
 };
 
@@ -19,9 +18,10 @@ export function Pin(props: Props) {
 
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
-    if (props.isConnecting) {
+    if (event.button !== 0 || props.isConnecting) {
       return;
     }
+    event.preventDefault();
     setCreatingString(true);
     props.onStartConnecting(evidence, {
       x: event.clientX,
@@ -36,10 +36,13 @@ export function Pin(props: Props) {
 
     const handleMouseUp = () => {
       setCreatingString(false);
-      props.onConnected(evidence);
     };
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => window.removeEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mouseup', handleMouseUp, true);
+    window.addEventListener('blur', handleMouseUp);
+    return () => {
+      window.removeEventListener('mouseup', handleMouseUp, true);
+      window.removeEventListener('blur', handleMouseUp);
+    };
   }, [creatingString]);
 
   return (
@@ -51,7 +54,9 @@ export function Pin(props: Props) {
       onMouseDown={handleMouseDown}
       onMouseUp={(event) => {
         event.stopPropagation();
-        props.onPinMouseUp(evidence);
+        if (event.button === 0) {
+          props.onPinMouseUp(evidence);
+        }
       }}
     />
   );

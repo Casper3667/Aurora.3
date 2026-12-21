@@ -1,71 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useMemo } from 'react';
 import { Button } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
 import type { DataSectionLabel } from './types';
+import { useBoardDrag } from './useBoardDrag';
 
 type Props = {
   label: DataSectionLabel;
   zoom: number;
 };
 
-export function SectionLabel({ label, zoom }: Props) {
+export const SectionLabel = memo(function SectionLabel({ label, zoom }: Props) {
   const { act } = useBackend();
-  const [position, setPosition] = useState({ x: label.x, y: label.y });
-  const dragStart = useRef<{
-    mouseX: number;
-    mouseY: number;
-    x: number;
-    y: number;
-  } | null>(null);
-
-  useEffect(() => setPosition({ x: label.x, y: label.y }), [label.x, label.y]);
-
-  useEffect(() => {
-    const handleMouseMove = (event: MouseEvent) => {
-      const start = dragStart.current;
-      if (!start) {
-        return;
-      }
-      setPosition({
-        x: Math.max(0, start.x + (event.clientX - start.mouseX) / zoom),
-        y: Math.max(0, start.y + (event.clientY - start.mouseY) / zoom),
-      });
-    };
-    const handleMouseUp = () => {
-      if (!dragStart.current) {
-        return;
-      }
-      dragStart.current = null;
-      setPosition((current) => {
-        act('set_section_label_coords', {
-          label_ref: label.ref,
-          x: current.x,
-          y: current.y,
-        });
-        return current;
-      });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [zoom, label.ref]);
+  const initialPosition = useMemo(
+    () => ({ x: label.x, y: label.y }),
+    [label.x, label.y],
+  );
+  const { value: position, startDrag } = useBoardDrag(
+    initialPosition,
+    zoom,
+    (start, dx, dy) => ({
+      x: Math.max(0, Math.min(2600, start.x + dx)),
+      y: Math.max(0, Math.min(2000, start.y + dy)),
+    }),
+    (value) =>
+      act('set_section_label_coords', { label_ref: label.ref, ...value }),
+  );
 
   return (
     <div
       className={`BoardLabel BoardLabel--${label.color}`}
       style={{ left: `${position.x}px`, top: `${position.y}px` }}
-      onMouseDown={(event) => {
-        event.stopPropagation();
-        dragStart.current = {
-          mouseX: event.clientX,
-          mouseY: event.clientY,
-          ...position,
-        };
-      }}
+      onMouseDown={startDrag}
     >
       <span>{label.text}</span>
       <Button
@@ -88,4 +54,4 @@ export function SectionLabel({ label, zoom }: Props) {
       />
     </div>
   );
-}
+});

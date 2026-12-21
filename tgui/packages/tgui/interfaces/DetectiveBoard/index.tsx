@@ -72,7 +72,7 @@ export function DetectiveBoard() {
     setPendingConnection(null);
     setHoveredEvidenceRef(null);
     setSelectedEvidenceRefs([]);
-  }, [current_case]);
+  }, [activeCase?.ref]);
 
   useEffect(() => {
     if (suspended) {
@@ -94,7 +94,7 @@ export function DetectiveBoard() {
       );
     }, 0);
     return () => window.clearTimeout(centerTimer);
-  }, [current_case, suspended]);
+  }, [activeCase?.ref, suspended]);
 
   useEffect(() => {
     setConnections(activeCase?.connections || []);
@@ -124,10 +124,12 @@ export function DetectiveBoard() {
       setIsPanning(false);
     };
     window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mouseup', handleMouseUp, true);
+    window.addEventListener('blur', handleMouseUp);
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mouseup', handleMouseUp, true);
+      window.removeEventListener('blur', handleMouseUp);
     };
   }, [isPanning]);
 
@@ -136,24 +138,42 @@ export function DetectiveBoard() {
       return;
     }
 
+    let frame: number | null = null;
+    let pointer: Coordinates | null = null;
     const handleMouseMove = (event: MouseEvent) => {
-      const surface = surfaceRef.current;
-      if (!surface) {
+      pointer = { x: event.clientX, y: event.clientY };
+      if (frame !== null) {
         return;
       }
-      const bounds = surface.getBoundingClientRect();
-      setPendingConnection({
-        color: stringColor,
-        from: evidencePinPosition(connectingEvidence),
-        to: {
-          x: (event.clientX - bounds.left) / zoom,
-          y: (event.clientY - bounds.top) / zoom,
-        },
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        const surface = surfaceRef.current;
+        if (!surface || !pointer) {
+          return;
+        }
+        const bounds = surface.getBoundingClientRect();
+        setPendingConnection({
+          color: stringColor,
+          from: evidencePinPosition(connectingEvidence),
+          to: {
+            x: (pointer.x - bounds.left) / zoom,
+            y: (pointer.y - bounds.top) / zoom,
+          },
+        });
       });
     };
+    const handleBlur = () => {
+      setConnectingEvidence(null);
+      setPendingConnection(null);
+    };
     window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('blur', handleBlur);
     return () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+      }
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('blur', handleBlur);
     };
   }, [connectingEvidence, stringColor, zoom]);
 
@@ -481,6 +501,9 @@ export function DetectiveBoard() {
                     transformOrigin: 'top left',
                   }}
                   onMouseDown={(event) => {
+                    if (event.button !== 0) {
+                      return;
+                    }
                     const clickedRegionBackground = (
                       event.target as HTMLElement
                     ).classList?.contains('BoardRegion');

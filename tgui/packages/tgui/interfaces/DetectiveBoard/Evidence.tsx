@@ -33,7 +33,6 @@ export const Evidence = memo(function Evidence(props: Props) {
   const { act } = useBackend();
   const { evidence, caseRef } = props;
   const [dragging, setDragging] = useState(false);
-  const [canDrag, setCanDrag] = useState(true);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [dragPosition, setDragPosition] = useState<Coordinates>({
     x: evidence.x,
@@ -75,7 +74,6 @@ export const Evidence = memo(function Evidence(props: Props) {
       return;
     }
     setDragging(false);
-    setCanDrag(true);
     setActionsOpen(false);
     didDrag.current = false;
     dragStart.current = null;
@@ -86,7 +84,7 @@ export const Evidence = memo(function Evidence(props: Props) {
       return;
     }
     event.stopPropagation();
-    if (props.isConnecting || !canDrag) {
+    if (props.isConnecting) {
       return;
     }
     // Prevent native image/text dragging from swallowing our mouse events.
@@ -135,6 +133,9 @@ export const Evidence = memo(function Evidence(props: Props) {
       }
     };
     const handleMouseUp = (event: MouseEvent) => {
+      if (event.button !== 0) {
+        return;
+      }
       updatePosition(event);
       if (frame !== null) {
         window.cancelAnimationFrame(frame);
@@ -210,17 +211,8 @@ export const Evidence = memo(function Evidence(props: Props) {
         <Pin
           evidence={evidence}
           isConnecting={props.isConnecting}
-          onStartConnecting={(selectedEvidence, mousePosition) => {
-            setCanDrag(false);
-            props.onPinStartConnecting(selectedEvidence, mousePosition);
-          }}
-          onConnected={() => {
-            setCanDrag(true);
-          }}
-          onPinMouseUp={(selectedEvidence) => {
-            setCanDrag(true);
-            props.onPinMouseUp(selectedEvidence);
-          }}
+          onStartConnecting={props.onPinStartConnecting}
+          onPinMouseUp={props.onPinMouseUp}
         />
       </div>
       <Box

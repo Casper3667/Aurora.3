@@ -153,6 +153,11 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 			data_cases += list(case_data)
 			continue
 
+		var/list/evidence_indices = list()
+		for(var/evidence_index in 1 to length(board_case.evidence))
+			var/datum/detective_board_evidence/evidence = board_case.evidence[evidence_index]
+			evidence_indices[REF(evidence)] = evidence_index
+
 		for(var/datum/detective_board_evidence/evidence in board_case.evidence)
 			var/list/connection_refs = list()
 			for(var/datum/detective_board_evidence/connected_evidence in evidence.connections)
@@ -188,7 +193,7 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 			evidence_data += list(entry)
 
 			for(var/datum/detective_board_evidence/connected_evidence in evidence.connections)
-				if(board_case.evidence.Find(evidence) > board_case.evidence.Find(connected_evidence))
+				if(evidence_indices[REF(evidence)] > evidence_indices[REF(connected_evidence)])
 					continue
 				var/connection_color = evidence.connection_colors[REF(connected_evidence)]
 				var/connection_label = evidence.connection_labels[REF(connected_evidence)]
@@ -627,11 +632,13 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 	var/list/serialized_cases = list()
 	for(var/datum/detective_board_case/board_case in cases)
 		var/list/serialized_evidence = list()
+		var/list/evidence_indices = list()
 		var/list/serialized_connections = list()
 		var/list/serialized_regions = list()
 		var/list/serialized_labels = list()
 
 		for(var/datum/detective_board_evidence/evidence in board_case.evidence)
+			evidence_indices[REF(evidence)] = length(serialized_evidence) + 1
 			var/stored_type = evidence.evidence_type
 			var/stored_icon = evidence.icon_data
 			var/paper_name
@@ -695,7 +702,7 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 		for(var/evidence_index = 1 to length(board_case.evidence))
 			var/datum/detective_board_evidence/evidence = board_case.evidence[evidence_index]
 			for(var/datum/detective_board_evidence/connected_evidence in evidence.connections)
-				var/connected_index = board_case.evidence.Find(connected_evidence)
+				var/connected_index = evidence_indices[REF(connected_evidence)]
 				if(connected_index <= evidence_index)
 					continue
 				serialized_connections += list(list(
