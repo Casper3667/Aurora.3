@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Button, Icon, Stack } from 'tgui-core/components';
 
 import { useBackend } from '../../backend';
@@ -9,8 +9,8 @@ import {
   Connections,
   type Coordinates,
 } from '../common/Connections';
-import { BoardTabs } from './BoardTabs';
 import { BoardRegion } from './BoardRegion';
+import { BoardTabs } from './BoardTabs';
 import { Evidence } from './Evidence';
 import { SectionLabel } from './SectionLabel';
 import type { DataCase, DataEvidence } from './types';
@@ -54,11 +54,14 @@ export function DetectiveBoard() {
   const [hoveredEvidenceRef, setHoveredEvidenceRef] = useState<string | null>(
     null,
   );
-  const [selectedEvidenceRefs, setSelectedEvidenceRefs] = useState<string[]>([]);
+  const [selectedEvidenceRefs, setSelectedEvidenceRefs] = useState<string[]>(
+    [],
+  );
   const [connectingEvidence, setConnectingEvidence] =
     useState<DataEvidence | null>(null);
-  const [pendingConnection, setPendingConnection] =
-    useState<Connection | null>(null);
+  const [pendingConnection, setPendingConnection] = useState<Connection | null>(
+    null,
+  );
   const [connections, setConnections] = useState<Connection[]>(
     activeCase?.connections || [],
   );
@@ -154,47 +157,50 @@ export function DetectiveBoard() {
     };
   }, [connectingEvidence, stringColor, zoom]);
 
-  const startConnecting = (
-    evidence: DataEvidence,
-    _mousePosition: Coordinates,
-  ) => {
-    setConnectingEvidence(evidence);
-    setPendingConnection({
-      color: stringColor,
-      from: evidencePinPosition(evidence),
-      to: evidencePinPosition(evidence),
-    });
-  };
-
-  const finishConnecting = (target: DataEvidence) => {
-    if (
-      !connectingEvidence ||
-      connectingEvidence.ref === target.ref ||
-      connectingEvidence.connections.includes(target.ref)
-    ) {
-      return;
-    }
-
-    setConnections((oldConnections) => [
-      ...oldConnections,
-      {
+  const startConnecting = useCallback(
+    (evidence: DataEvidence, _mousePosition: Coordinates) => {
+      setConnectingEvidence(evidence);
+      setPendingConnection({
         color: stringColor,
-        from: evidencePinPosition(connectingEvidence),
-        to: evidencePinPosition(target),
+        from: evidencePinPosition(evidence),
+        to: evidencePinPosition(evidence),
+      });
+    },
+    [stringColor],
+  );
+
+  const finishConnecting = useCallback(
+    (target: DataEvidence) => {
+      if (
+        !connectingEvidence ||
+        connectingEvidence.ref === target.ref ||
+        connectingEvidence.connections.includes(target.ref)
+      ) {
+        return;
+      }
+
+      setConnections((oldConnections) => [
+        ...oldConnections,
+        {
+          color: stringColor,
+          from: evidencePinPosition(connectingEvidence),
+          to: evidencePinPosition(target),
+          from_ref: connectingEvidence.ref,
+          to_ref: target.ref,
+        },
+      ]);
+      act('add_connection', {
         from_ref: connectingEvidence.ref,
         to_ref: target.ref,
-      },
-    ]);
-    act('add_connection', {
-      from_ref: connectingEvidence.ref,
-      to_ref: target.ref,
-      color: stringColor,
-    });
-    setPendingConnection(null);
-    setConnectingEvidence(null);
-  };
+        color: stringColor,
+      });
+      setPendingConnection(null);
+      setConnectingEvidence(null);
+    },
+    [connectingEvidence, stringColor, act],
+  );
 
-  const removeEvidence = (evidence: DataEvidence) => {
+  const removeEvidence = useCallback((evidence: DataEvidence) => {
     setHoveredEvidenceRef((currentRef) =>
       currentRef === evidence.ref ? null : currentRef,
     );
@@ -210,7 +216,7 @@ export function DetectiveBoard() {
           ),
       ),
     );
-  };
+  }, []);
 
   const removeConnection = (connection: Connection) => {
     if (!connection.from_ref || !connection.to_ref) {
@@ -235,52 +241,82 @@ export function DetectiveBoard() {
     });
   };
 
-  const toggleEvidenceSelected = (evidence: DataEvidence) => {
-    const relatedRefs = evidence.group_id && activeCase
-      ? activeCase.evidences
-          .filter((entry) => entry.group_id === evidence.group_id)
-          .map((entry) => entry.ref)
-      : [evidence.ref];
-    setSelectedEvidenceRefs((oldRefs) => {
-      const shouldRemove = relatedRefs.every((ref) => oldRefs.includes(ref));
-      if (shouldRemove) {
-        return oldRefs.filter((ref) => !relatedRefs.includes(ref));
-      }
-      return [...new Set([...oldRefs, ...relatedRefs])];
-    });
-  };
+  const toggleEvidenceSelected = useCallback(
+    (evidence: DataEvidence) => {
+      const relatedRefs =
+        evidence.group_id && activeCase
+          ? activeCase.evidences
+              .filter((entry) => entry.group_id === evidence.group_id)
+              .map((entry) => entry.ref)
+          : [evidence.ref];
+      setSelectedEvidenceRefs((oldRefs) => {
+        const shouldRemove = relatedRefs.every((ref) => oldRefs.includes(ref));
+        if (shouldRemove) {
+          return oldRefs.filter((ref) => !relatedRefs.includes(ref));
+        }
+        return [...new Set([...oldRefs, ...relatedRefs])];
+      });
+    },
+    [activeCase],
+  );
 
   const selectedEvidence =
     activeCase?.evidences.filter((evidence) =>
       selectedEvidenceRefs.includes(evidence.ref),
     ) || [];
 
-  const moveEvidence = (evidence: DataEvidence, position: Coordinates) => {
-    const oldPin = evidencePinPosition(evidence);
-    const newPin = pinPosition(position);
-    setConnections((oldConnections) =>
-      oldConnections.map((connection) => {
-        const movesFrom =
-          connection.from_ref === evidence.ref ||
-          (!connection.from_ref &&
-            connection.from.x === oldPin.x &&
-            connection.from.y === oldPin.y);
-        const movesTo =
-          connection.to_ref === evidence.ref ||
-          (!connection.to_ref &&
-            connection.to.x === oldPin.x &&
-            connection.to.y === oldPin.y);
-        if (!movesFrom && !movesTo) {
-          return connection;
+  const moveEvidence = useCallback(
+    (evidence: DataEvidence, position: Coordinates) => {
+      const oldPin = evidencePinPosition(evidence);
+      const newPin = pinPosition(position);
+      setConnections((oldConnections) => {
+        if (
+          !oldConnections.some(
+            (connection) =>
+              connection.from_ref === evidence.ref ||
+              connection.to_ref === evidence.ref,
+          )
+        ) {
+          return oldConnections;
         }
-        return {
-          ...connection,
-          from: movesFrom ? newPin : connection.from,
-          to: movesTo ? newPin : connection.to,
-        };
-      }),
-    );
-  };
+        return oldConnections.map((connection) => {
+          const movesFrom =
+            connection.from_ref === evidence.ref ||
+            (!connection.from_ref &&
+              connection.from.x === oldPin.x &&
+              connection.from.y === oldPin.y);
+          const movesTo =
+            connection.to_ref === evidence.ref ||
+            (!connection.to_ref &&
+              connection.to.x === oldPin.x &&
+              connection.to.y === oldPin.y);
+          if (!movesFrom && !movesTo) {
+            return connection;
+          }
+          return {
+            ...connection,
+            from: movesFrom ? newPin : connection.from,
+            to: movesTo ? newPin : connection.to,
+          };
+        });
+      });
+    },
+    [],
+  );
+
+  const isBoardPanGesture = useCallback(() => panDidMove.current, []);
+  const handleEvidenceHover = useCallback(
+    (evidence: DataEvidence, hovered: boolean) => {
+      setHoveredEvidenceRef((currentRef) =>
+        hovered
+          ? evidence.ref
+          : currentRef === evidence.ref
+            ? null
+            : currentRef,
+      );
+    },
+    [],
+  );
 
   const getVisibleCenter = () => {
     const viewport = viewportRef.current;
@@ -409,10 +445,7 @@ export function DetectiveBoard() {
                     setZoom((oldZoom) => Math.max(0.5, oldZoom - 0.25))
                   }
                 />
-                <Button
-                  tooltip="Reset zoom"
-                  onClick={() => setZoom(1)}
-                >
+                <Button tooltip="Reset zoom" onClick={() => setZoom(1)}>
                   {Math.round(zoom * 100)}%
                 </Button>
                 <Button
@@ -516,21 +549,12 @@ export function DetectiveBoard() {
                       isConnecting={!!connectingEvidence}
                       zoom={zoom}
                       previewOnly={previewOnly}
-                      isBoardPanGesture={() => panDidMove.current}
+                      isBoardPanGesture={isBoardPanGesture}
                       selected={selectedEvidenceRefs.includes(evidence.ref)}
                       onToggleSelected={toggleEvidenceSelected}
-                      onHoverChange={(hoveredEvidence, hovered) =>
-                        setHoveredEvidenceRef((currentRef) =>
-                          hovered
-                            ? hoveredEvidence.ref
-                            : currentRef === hoveredEvidence.ref
-                              ? null
-                              : currentRef,
-                        )
-                      }
+                      onHoverChange={handleEvidenceHover}
                       onEvidenceRemoved={removeEvidence}
                       onMoving={moveEvidence}
-                      onPinConnected={() => undefined}
                       onPinMouseUp={finishConnecting}
                       onPinStartConnecting={startConnecting}
                     />

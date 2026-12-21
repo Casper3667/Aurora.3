@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  memo,
   useEffect,
   useMemo,
   useRef,
@@ -24,15 +25,11 @@ type Props = {
   onHoverChange: (evidence: DataEvidence, hovered: boolean) => void;
   onEvidenceRemoved: EvidenceFn;
   onMoving: (evidence: DataEvidence, position: Coordinates) => void;
-  onPinConnected: EvidenceFn;
   onPinMouseUp: EvidenceFn;
-  onPinStartConnecting: (
-    evidence: DataEvidence,
-    mousePos: Coordinates,
-  ) => void;
+  onPinStartConnecting: (evidence: DataEvidence, mousePos: Coordinates) => void;
 };
 
-export function Evidence(props: Props) {
+export const Evidence = memo(function Evidence(props: Props) {
   const { act } = useBackend();
   const { evidence, caseRef } = props;
   const [dragging, setDragging] = useState(false);
@@ -42,17 +39,27 @@ export function Evidence(props: Props) {
     x: evidence.x,
     y: evidence.y,
   });
-  const [lastMousePosition, setLastMousePosition] =
-    useState<Coordinates | null>(null);
   const didDrag = useRef(false);
-  const dragStartMousePosition = useRef<Coordinates | null>(null);
+  const dragStart = useRef<{
+    mouseX: number;
+    mouseY: number;
+    x: number;
+    y: number;
+  } | null>(null);
+  const positionRef = useRef(dragPosition);
+  const onMovingRef = useRef(props.onMoving);
+  onMovingRef.current = props.onMoving;
   const randomRotation = useMemo(() => Math.random() * 2 - 1, []);
 
+  // Only reconcile when server coordinates change. Ending a drag must not
+  // restore the pre-drag coordinates while the move request is in flight.
   useEffect(() => {
-    if (!dragging) {
-      setDragPosition({ x: evidence.x, y: evidence.y });
+    if (!dragStart.current) {
+      const position = { x: evidence.x, y: evidence.y };
+      positionRef.current = position;
+      setDragPosition(position);
     }
-  }, [evidence.x, evidence.y, dragging]);
+  }, [evidence.x, evidence.y]);
 
   useEffect(() => {
     if (!actionsOpen) {
@@ -70,104 +77,107 @@ export function Evidence(props: Props) {
     setDragging(false);
     setCanDrag(true);
     setActionsOpen(false);
-    setLastMousePosition(null);
     didDrag.current = false;
-    dragStartMousePosition.current = null;
+    dragStart.current = null;
   }, [props.previewOnly]);
 
   const handleMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (props.previewOnly) {
+    if (props.previewOnly || event.button !== 0) {
       return;
     }
-    if (props.isConnecting) {
-      event.stopPropagation();
+    event.stopPropagation();
+    if (props.isConnecting || !canDrag) {
       return;
     }
-    if (!canDrag) {
-      return;
-    }
+    // Prevent native image/text dragging from swallowing our mouse events.
+    event.preventDefault();
     didDrag.current = false;
-    dragStartMousePosition.current = {
-      x: event.screenX,
-      y: event.screenY,
+    dragStart.current = {
+      mouseX: event.clientX,
+      mouseY: event.clientY,
+      ...positionRef.current,
     };
     setDragging(true);
-    setLastMousePosition({ x: event.screenX, y: event.screenY });
   };
 
   useEffect(() => {
     if (!dragging) {
       return;
     }
-
+    let frame: number | null = null;
+    const updatePosition = (event: MouseEvent) => {
+      const start = dragStart.current;
+      if (!start) {
+        return;
+      }
+      const dx = event.clientX - start.mouseX;
+      const dy = event.clientY - start.mouseY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        didDrag.current = true;
+      }
+      if (!didDrag.current) {
+        return;
+      }
+      positionRef.current = {
+        x: Math.max(0, Math.min(2600, start.x + dx / props.zoom)),
+        y: Math.max(0, Math.min(2000, start.y + dy / props.zoom)),
+      };
+    };
+    const renderPosition = () => {
+      frame = null;
+      setDragPosition(positionRef.current);
+      onMovingRef.current(evidence, positionRef.current);
+    };
+    const handleMouseMove = (event: MouseEvent) => {
+      updatePosition(event);
+      if (didDrag.current && frame === null) {
+        frame = window.requestAnimationFrame(renderPosition);
+      }
+    };
     const handleMouseUp = (event: MouseEvent) => {
-      if (canDrag && lastMousePosition) {
-        const finalPosition = {
-          x:
-            dragPosition.x -
-            (lastMousePosition.x - event.screenX) / props.zoom,
-          y:
-            dragPosition.y -
-            (lastMousePosition.y - event.screenY) / props.zoom,
-        };
-        setDragPosition(finalPosition);
+      updatePosition(event);
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+        frame = null;
+      }
+      if (didDrag.current) {
+        renderPosition();
         act('set_evidence_coords', {
           evidence_ref: evidence.ref,
           case_ref: caseRef,
-          rel_x: finalPosition.x,
-          rel_y: finalPosition.y,
+          rel_x: positionRef.current.x,
+          rel_y: positionRef.current.y,
         });
-        props.onMoving(evidence, finalPosition);
       }
+      dragStart.current = null;
       setDragging(false);
-      setLastMousePosition(null);
-      if (didDrag.current) {
-        window.setTimeout(() => {
-          didDrag.current = false;
-          dragStartMousePosition.current = null;
-        }, 0);
-      } else {
-        dragStartMousePosition.current = null;
-      }
+      // Suppress the click following mouseup, so dropping a paper does not open it.
+      window.setTimeout(() => {
+        didDrag.current = false;
+      }, 0);
     };
-
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => window.removeEventListener('mouseup', handleMouseUp);
-  }, [dragging, canDrag, dragPosition, lastMousePosition]);
-
-  useEffect(() => {
-    if (!dragging) {
-      return;
-    }
-
-    const handleMouseMove = (event: MouseEvent) => {
-      if (!canDrag || !lastMousePosition) {
-        return;
+    const handleBlur = () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
       }
-      const newPosition = {
-        x:
-          dragPosition.x -
-          (lastMousePosition.x - event.screenX) / props.zoom,
-        y:
-          dragPosition.y -
-          (lastMousePosition.y - event.screenY) / props.zoom,
-      };
-      const dragStart = dragStartMousePosition.current;
-      if (
-        dragStart &&
-        (Math.abs(event.screenX - dragStart.x) > 2 ||
-          Math.abs(event.screenY - dragStart.y) > 2)
-      ) {
-        didDrag.current = true;
-      }
-      setDragPosition(newPosition);
-      setLastMousePosition({ x: event.screenX, y: event.screenY });
-      props.onMoving(evidence, newPosition);
+      dragStart.current = null;
+      positionRef.current = { x: evidence.x, y: evidence.y };
+      renderPosition();
+      setDragging(false);
+      didDrag.current = false;
     };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [dragging, canDrag, dragPosition, lastMousePosition]);
+    window.addEventListener('mousemove', handleMouseMove, true);
+    window.addEventListener('mouseup', handleMouseUp, true);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      if (frame !== null) {
+        window.cancelAnimationFrame(frame);
+      }
+      window.removeEventListener('mousemove', handleMouseMove, true);
+      window.removeEventListener('mouseup', handleMouseUp, true);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [dragging, props.zoom, caseRef, evidence.ref, act]);
 
   return (
     <Box
@@ -178,6 +188,7 @@ export function Evidence(props: Props) {
       onMouseEnter={() => props.onHoverChange(evidence, true)}
       onMouseLeave={() => props.onHoverChange(evidence, false)}
       onMouseDown={handleMouseDown}
+      onDragStart={(event) => event.preventDefault()}
       onMouseUp={(event) => {
         if (!props.isConnecting) {
           return;
@@ -190,7 +201,7 @@ export function Evidence(props: Props) {
         }, 0);
       }}
       style={{
-        zIndex: actionsOpen ? 50 : undefined,
+        zIndex: dragging ? 100 : actionsOpen ? 50 : undefined,
       }}
     >
       <div
@@ -203,9 +214,8 @@ export function Evidence(props: Props) {
             setCanDrag(false);
             props.onPinStartConnecting(selectedEvidence, mousePosition);
           }}
-          onConnected={(selectedEvidence) => {
+          onConnected={() => {
             setCanDrag(true);
-            props.onPinConnected(selectedEvidence);
           }}
           onPinMouseUp={(selectedEvidence) => {
             setCanDrag(true);
@@ -217,9 +227,7 @@ export function Evidence(props: Props) {
         className={`Evidence__Box Evidence__Box--${evidence.type} Evidence__Box--color-${evidence.card_color}`}
         style={
           {
-            '--evidence-rotation': dragging
-              ? '0deg'
-              : `${randomRotation}deg`,
+            '--evidence-rotation': dragging ? '0deg' : `${randomRotation}deg`,
           } as CSSProperties
         }
       >
@@ -231,7 +239,9 @@ export function Evidence(props: Props) {
                 icon={props.selected ? 'check-square-o' : 'square-o'}
                 iconColor="black"
                 color="transparent"
-                tooltip={props.selected ? 'Deselect evidence' : 'Select evidence'}
+                tooltip={
+                  props.selected ? 'Deselect evidence' : 'Select evidence'
+                }
                 onClick={(event) => {
                   event.stopPropagation();
                   props.onToggleSelected(evidence);
@@ -323,9 +333,13 @@ export function Evidence(props: Props) {
         </Flex>
         {(!!evidence.tag || !!evidence.group_id) && (
           <Flex className="Evidence__Tags" justify="center">
-            {!!evidence.tag && <span className="Evidence__Tag">{evidence.tag}</span>}
+            {!!evidence.tag && (
+              <span className="Evidence__Tag">{evidence.tag}</span>
+            )}
             {!!evidence.group_id && (
-              <span className="Evidence__Tag Evidence__Tag--group">grouped</span>
+              <span className="Evidence__Tag Evidence__Tag--group">
+                grouped
+              </span>
             )}
           </Flex>
         )}
@@ -348,9 +362,14 @@ export function Evidence(props: Props) {
           }}
         >
           {evidence.type === 'photo' ? (
-            <img className="Evidence__Icon" src={evidence.photo_url} />
+            <img
+              draggable={false}
+              className="Evidence__Icon"
+              src={evidence.photo_url}
+            />
           ) : evidence.type === 'item' ? (
             <img
+              draggable={false}
               className="Evidence__ItemIcon"
               src={`data:image/png;base64,${evidence.icon_url}`}
             />
@@ -361,11 +380,9 @@ export function Evidence(props: Props) {
           )}
         </Box>
         {!!evidence.description && (
-          <Box className="Evidence__Box__TextBox">
-            {evidence.description}
-          </Box>
+          <Box className="Evidence__Box__TextBox">{evidence.description}</Box>
         )}
       </Box>
     </Box>
   );
-}
+});

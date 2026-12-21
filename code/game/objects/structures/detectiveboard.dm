@@ -128,6 +128,9 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 /obj/structure/noticeboard/caseboard/ui_data(mob/user)
 	var/list/data = list()
 	var/list/data_cases = list()
+	var/datum/detective_board_case/active_case
+	if(current_case >= 1 && current_case <= length(cases))
+		active_case = cases[current_case]
 
 	for(var/datum/detective_board_case/board_case in cases)
 		var/list/case_data = list(
@@ -139,6 +142,16 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 		var/list/case_connections = list()
 		var/list/region_data = list()
 		var/list/label_data = list()
+
+		// Inactive tabs only need their metadata. Avoid sending every case's
+		// paper contents and images again whenever someone moves a card.
+		if(board_case != active_case)
+			case_data["evidences"] = evidence_data
+			case_data["connections"] = case_connections
+			case_data["regions"] = region_data
+			case_data["labels"] = label_data
+			data_cases += list(case_data)
+			continue
 
 		for(var/datum/detective_board_evidence/evidence in board_case.evidence)
 			var/list/connection_refs = list()
