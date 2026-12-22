@@ -65,6 +65,9 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 	. += "Use the selection boxes on evidence to group several cards."
 
 /obj/structure/noticeboard/caseboard/attack_hand(mob/user)
+	. = ..()
+	if(.)
+		return
 	ui_interact(user)
 
 // The parent noticeboard exposes legacy browser links which do not know about
@@ -171,6 +174,8 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 				"x" = evidence.x,
 				"y" = evidence.y,
 				"card_color" = evidence.card_color,
+				"ruled_out" = evidence.ruled_out,
+				"paper_collapsed" = evidence.paper_collapsed,
 				"tag" = evidence.evidence_tag,
 				"group_id" = evidence.group_id,
 				"connections" = connection_refs,
@@ -335,6 +340,22 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 			if(isnull(new_description))
 				return TRUE
 			evidence.description = sanitizeSafe(new_description, 512, FALSE)
+			return TRUE
+
+		if("toggle_evidence_ruled_out", "toggle_paper_collapsed")
+			var/datum/detective_board_case/board_case = locate(params["case_ref"]) in cases
+			if(!board_case)
+				return FALSE
+			var/datum/detective_board_evidence/evidence = locate(params["evidence_ref"]) in board_case.evidence
+			if(!evidence)
+				return FALSE
+			if(action == "toggle_evidence_ruled_out")
+				evidence.ruled_out = !evidence.ruled_out
+			else
+				if(evidence.evidence_type != DETECTIVE_BOARD_EVIDENCE_PAPER)
+					return FALSE
+				evidence.paper_collapsed = !evidence.paper_collapsed
+			mark_persistence_touched()
 			return TRUE
 
 		if("edit_evidence_color")
@@ -683,6 +704,8 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 				"x" = evidence.x,
 				"y" = evidence.y,
 				"card_color" = evidence.card_color,
+				"ruled_out" = evidence.ruled_out,
+				"paper_collapsed" = evidence.paper_collapsed,
 				"tag" = evidence.evidence_tag,
 				"group_id" = evidence.group_id,
 				"icon_data" = stored_icon,
@@ -840,6 +863,9 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 					evidence.card_color = evidence_color
 				evidence.evidence_tag = sanitizeSafe(saved_evidence["tag"], 32, FALSE)
 				evidence.group_id = saved_evidence["group_id"]
+				evidence.ruled_out = !!saved_evidence["ruled_out"]
+				if(!isnull(saved_evidence["paper_collapsed"]))
+					evidence.paper_collapsed = !!saved_evidence["paper_collapsed"]
 				if(evidence_type == DETECTIVE_BOARD_EVIDENCE_PHOTO || evidence_type == DETECTIVE_BOARD_EVIDENCE_ITEM)
 					evidence.icon_data = saved_evidence["icon_data"]
 				board_case.evidence += evidence
@@ -969,6 +995,10 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 	/// Connection labels keyed by the other evidence datum's reference.
 	var/list/connection_labels = list()
 	var/card_color = "default"
+	/// A reversible visual mark; ruled-out cards retain their evidence and connections.
+	var/ruled_out = FALSE
+	/// Show a bounded paper preview instead of its full contents on the board.
+	var/paper_collapsed = TRUE
 	var/evidence_tag = ""
 	var/group_id
 	var/obj/item/item

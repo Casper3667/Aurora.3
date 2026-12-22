@@ -2,6 +2,12 @@
 #define STATUS_SUBMITTED "Submitted"
 #define STATUS_ARCHIVED "Archived"
 /datum/investigation_case
+	/// Stored archive records are immutable; restoring creates a separate working copy.
+	var/long_term_archived = FALSE
+	/// Prevents other program sessions from editing a case while its archive write is pending.
+	var/archive_pending = FALSE
+	var/archived_at = ""
+	var/archived_by = ""
 	/// The id of the case. Assigned automatically.
 	var/case_id = ""
 	/// The case name

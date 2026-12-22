@@ -47,14 +47,22 @@
 	data["can_edit"] = can_edit(user)
 	data["open_case"] = null
 	data["cases"] = list()
+	data["archived_cases"] = list()
+	data["archive_available"] = SSpersistence.case_dossier_archive_available()
+	var/singleton/persistent_type/generic/case_dossier_archive/archive_type = GET_SINGLETON(/singleton/persistent_type/generic/case_dossier_archive)
+	data["archive_retention_months"] = archive_type.retention_months
+	for(var/datum/investigation_case/case_file in GLOB.case_dossier_archive)
+		data["archived_cases"] += list(case_file.tgui_data(FALSE))
 
+	if(QDELETED(open_case))
+		open_case = null
 	if(open_case)
 		open_case.send_photo_resources(user)
 		data["open_case"] = open_case.tgui_data()
 
 	if(stored_cases)
 		for(var/datum/investigation_case/C in stored_cases)
-			data["cases"] += list(C.tgui_data(TRUE))
+			data["cases"] += list(C.tgui_data(FALSE))
 
 	return data
 
@@ -64,6 +72,10 @@
 	data["id"] = "[case_id]"
 	data["title"] = title
 	data["status"] = status
+	data["long_term_archived"] = long_term_archived
+	data["archive_pending"] = archive_pending
+	data["archived_at"] = archived_at
+	data["archived_by"] = archived_by
 	data["investigator"] = investigator
 	data["created_at"] = created_at
 	data["updated_at"] = updated_at
@@ -96,97 +108,119 @@
 	if(.)
 		return
 
+	var/mob/user = ui.user
+	if(QDELETED(open_case))
+		open_case = null
+	var/list/read_actions = list("open_case", "open_archived_case", "print_summary", "print_evidence_log")
+	if(!(action in read_actions) && !can_edit(user))
+		return FALSE
+	var/list/case_actions = list("new_case", "duplicate_case", "delete_case", "set_case_status", "archive_case", "restore_archived_case")
+	if(!(action in read_actions) && !(action in case_actions) && open_case && (open_case.long_term_archived || open_case.archive_pending || open_case.status != STATUS_OPEN))
+		return FALSE
+
 	switch(action)
 		if("new_case")
-			create_new_case(usr)
+			create_new_case(user)
 			return TRUE
 
 		if("open_case")
 			open_case_by_id(params["id"])
 			return TRUE
 
+		if("open_archived_case")
+			open_case = find_archived_case_by_id(params["id"])
+			return TRUE
+
+		if("archive_case")
+			return archive_case_by_id(params["id"], user)
+
+		if("restore_archived_case")
+			return restore_archived_case_by_id(params["id"], user)
+
 		if("save_case")
-			save_open_case(usr)
+			save_open_case(user)
 			return TRUE
 
 		if("edit_case_field")
 			if(open_case)
+				if(params["field"] == "status" && !(params["value"] in list(STATUS_OPEN, STATUS_SUBMITTED, STATUS_ARCHIVED)))
+					return FALSE
 				open_case.set_field(params["field"], params["value"])
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("edit_case_tags")
 			if(open_case)
 				open_case.set_tags_from_text(params["value"])
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("add_person")
 			if(open_case)
 				open_case.add_person(params["list"])
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("edit_person")
 			if(open_case)
 				open_case.edit_person(params["list"], params["id"], params["field"], params["value"])
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("remove_person")
 			if(open_case)
 				open_case.remove_person(params["list"], params["id"])
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("scan_evidence")
 			if(open_case)
-				open_case.scan_held_evidence(usr, usr.get_held_type(/obj/item))
+				open_case.scan_held_evidence(user, user.get_held_type(/obj/item))
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("scan_photo")
 			if(open_case)
-				open_case.scan_held_photo(usr, usr.get_held_type(/obj/item))
+				open_case.scan_held_photo(user, user.get_held_type(/obj/item))
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("scan_report")
 			if(open_case)
-				open_case.scan_held_report(usr, usr.get_held_type(/obj/item))
+				open_case.scan_held_report(user, user.get_held_type(/obj/item))
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("print_summary")
 			if(open_case)
-				open_case.print_summary(usr)
+				open_case.print_summary(user)
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("print_evidence_log")
 			if(open_case)
-				open_case.print_evidence_log(usr)
+				open_case.print_evidence_log(user)
 			else
-				to_chat(usr, SPAN_NOTICE("No open case selected."))
+				to_chat(user, SPAN_NOTICE("No open case selected."))
 			return TRUE
 
 		if("set_case_status")
 			var/datum/investigation_case/C = find_case_by_id(params["id"])
-			if(C)
+			if(C && !C.archive_pending && (params["status"] in list(STATUS_OPEN, STATUS_SUBMITTED, STATUS_ARCHIVED)))
 				C.set_field("status", params["status"])
 			return TRUE
 
 		if("duplicate_case")
-			duplicate_case_by_id(params["id"], usr)
+			duplicate_case_by_id(params["id"], user)
 			return TRUE
 
 		if("delete_case")
@@ -195,7 +229,7 @@
 
 		if("add_manual_evidence")
 			if(open_case)
-				open_case.add_manual_evidence(usr)
+				open_case.add_manual_evidence(user)
 			return TRUE
 
 		if("edit_evidence")
@@ -265,7 +299,7 @@
 
 /datum/computer_file/program/case_dossier/proc/delete_case_by_id(var/id)
 	var/datum/investigation_case/C = find_case_by_id(id)
-	if(!C)
+	if(!C || C.archive_pending)
 		return FALSE
 
 	stored_cases -= C
@@ -279,7 +313,7 @@
 /// Duplicates the case based on the id
 /datum/computer_file/program/case_dossier/proc/duplicate_case_by_id(var/id, var/mob/user)
 	var/datum/investigation_case/C = find_case_by_id(id)
-	if(!C)
+	if(!C || C.archive_pending)
 		return FALSE
 
 	var/datum/investigation_case/N = C.copy_case()
@@ -292,6 +326,54 @@
 	stored_cases += N
 	open_case = N
 
+	return TRUE
+
+/// Locate an immutable archived record, never a working case.
+/datum/computer_file/program/case_dossier/proc/find_archived_case_by_id(id)
+	for(var/datum/investigation_case/case_file in GLOB.case_dossier_archive)
+		if(case_file.case_id == id)
+			return case_file
+
+/datum/computer_file/program/case_dossier/proc/archive_case_by_id(id, mob/user)
+	if(!can_edit(user))
+		return FALSE
+	var/datum/investigation_case/case_file = find_case_by_id(id)
+	if(!case_file || case_file.archive_pending || find_archived_case_by_id(id))
+		return FALSE
+	var/archivist_name = user.name
+	case_file.archive_pending = TRUE
+	var/saved = FALSE
+	try
+		saved = SSpersistence.save_case_dossier_archive(case_file, user)
+	catch(var/exception/error)
+		log_subsystem_persistence_error("Failed to archive case dossier [id].", error)
+	if(QDELETED(case_file))
+		return saved
+	case_file.archive_pending = FALSE
+	if(!saved)
+		to_chat(user, SPAN_WARNING("The long-term archive is unavailable. Your working case has been kept in Short-Term Storage."))
+		return FALSE
+	case_file.status = STATUS_ARCHIVED
+	case_file.long_term_archived = TRUE
+	case_file.archived_at = "[worlddate2text()] [worldtime2text()]"
+	case_file.archived_by = archivist_name
+	stored_cases -= case_file
+	GLOB.case_dossier_archive += case_file
+	to_chat(user, SPAN_NOTICE("[case_file.title] has been saved to the Long-Term Archive for six months."))
+	return TRUE
+
+/// Restore a new editable case while retaining the original archive record.
+/datum/computer_file/program/case_dossier/proc/restore_archived_case_by_id(id, mob/user)
+	if(!can_edit(user))
+		return FALSE
+	var/datum/investigation_case/source = find_archived_case_by_id(id)
+	if(!source)
+		return FALSE
+	var/datum/investigation_case/restored = source.copy_case()
+	restored.created_by = user.name
+	stored_cases += restored
+	open_case = restored
+	to_chat(user, SPAN_NOTICE("You restore an editable copy of [source.title] to Short-Term Storage. The archived original is unchanged."))
 	return TRUE
 
 #undef STATUS_OPEN

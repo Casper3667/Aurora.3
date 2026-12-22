@@ -32,6 +32,7 @@ type Props = {
 export const Evidence = memo(function Evidence(props: Props) {
   const { act } = useBackend();
   const { evidence, caseRef } = props;
+  const ruledOut = !!evidence.ruled_out;
   const [dragging, setDragging] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [dragPosition, setDragPosition] = useState<Coordinates>({
@@ -216,7 +217,7 @@ export const Evidence = memo(function Evidence(props: Props) {
         />
       </div>
       <Box
-        className={`Evidence__Box Evidence__Box--${evidence.type} Evidence__Box--color-${evidence.card_color}`}
+        className={`Evidence__Box Evidence__Box--${evidence.type} Evidence__Box--color-${evidence.card_color}${ruledOut ? ' Evidence__Box--ruled-out' : ''}`}
         style={
           {
             '--evidence-rotation': dragging ? '0deg' : `${randomRotation}deg`,
@@ -307,6 +308,22 @@ export const Evidence = memo(function Evidence(props: Props) {
                 </Button>
                 <Button
                   fluid
+                  icon={ruledOut ? 'undo' : 'ban'}
+                  iconColor="black"
+                  color="transparent"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setActionsOpen(false);
+                    act('toggle_evidence_ruled_out', {
+                      case_ref: caseRef,
+                      evidence_ref: evidence.ref,
+                    });
+                  }}
+                >
+                  {ruledOut ? 'Restore evidence' : 'Rule out evidence'}
+                </Button>
+                <Button
+                  fluid
                   icon="trash"
                   iconColor="red"
                   color="transparent"
@@ -323,8 +340,13 @@ export const Evidence = memo(function Evidence(props: Props) {
             )}
           </Flex.Item>
         </Flex>
-        {(!!evidence.tag || !!evidence.group_id) && (
+        {(!!evidence.tag || !!evidence.group_id || ruledOut) && (
           <Flex className="Evidence__Tags" justify="center">
+            {ruledOut && (
+              <span className="Evidence__Tag Evidence__Tag--ruled-out">
+                Ruled out
+              </span>
+            )}
             {!!evidence.tag && (
               <span className="Evidence__Tag">{evidence.tag}</span>
             )}
@@ -367,10 +389,31 @@ export const Evidence = memo(function Evidence(props: Props) {
             />
           ) : (
             evidence.type === 'paper' && (
-              <div dangerouslySetInnerHTML={{ __html: evidence.text || '' }} />
+              <div
+                className={`Evidence__Paper${evidence.paper_collapsed ? ' Evidence__Paper--collapsed' : ''}`}
+                dangerouslySetInnerHTML={{ __html: evidence.text || '' }}
+              />
             )
           )}
         </Box>
+        {evidence.type === 'paper' && !props.previewOnly && (
+          <Button
+            fluid
+            icon={evidence.paper_collapsed ? 'expand' : 'compress'}
+            color="transparent"
+            iconColor="black"
+            onMouseDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              act('toggle_paper_collapsed', {
+                case_ref: caseRef,
+                evidence_ref: evidence.ref,
+              });
+            }}
+          >
+            {evidence.paper_collapsed ? 'Show full paper' : 'Collapse paper'}
+          </Button>
+        )}
         {!!evidence.description && (
           <Box className="Evidence__Box__TextBox">{evidence.description}</Box>
         )}

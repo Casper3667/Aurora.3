@@ -76,6 +76,16 @@ type InvestigationCase = {
   id: string;
   title: string;
   status: CaseStatus;
+  long_term_archived?: boolean;
+  archive_pending?: boolean;
+  archived_at?: string;
+  archived_by?: string;
+  victim_count?: number;
+  suspect_count?: number;
+  witness_count?: number;
+  evidence_count?: number;
+  photo_count?: number;
+  report_count?: number;
   investigator?: string;
   created_at?: string;
   updated_at?: string;
@@ -97,6 +107,9 @@ type InvestigationCase = {
 type Data = {
   open_case?: InvestigationCase;
   cases: InvestigationCase[];
+  archived_cases: InvestigationCase[];
+  archive_available: boolean;
+  archive_retention_months: number;
   available_statuses: CaseStatus[];
   can_edit: boolean;
 };
@@ -106,6 +119,9 @@ export const Casedossier = () => {
   const {
     open_case,
     cases = [],
+    archived_cases = [],
+    archive_available = false,
+    archive_retention_months = 6,
     available_statuses = ['Open', 'Submitted', 'Archived'],
     can_edit = false,
   } = data;
@@ -123,7 +139,11 @@ export const Casedossier = () => {
   );
 
   const permissionReadOnly = readOnly || !can_edit;
-  const caseStatusReadOnly = !!open_case && open_case.status !== 'Open';
+  const caseStatusReadOnly =
+    !!open_case &&
+    (open_case.status !== 'Open' ||
+      !!open_case.long_term_archived ||
+      !!open_case.archive_pending);
   const effectiveOpenFileReadOnly = permissionReadOnly || caseStatusReadOnly;
 
   return (
@@ -144,6 +164,13 @@ export const Casedossier = () => {
           >
             Short-Term Storage
           </Tabs.Tab>
+          <Tabs.Tab
+            selected={tab === 'archive'}
+            icon="building-columns"
+            onClick={() => setTab('archive')}
+          >
+            Long-Term Archive
+          </Tabs.Tab>
         </Tabs>
 
         <Box mb={1}>
@@ -152,12 +179,20 @@ export const Casedossier = () => {
               You do not have forensic access. This dossier is locked to
               read-only mode.
             </NoticeBox>
+          ) : open_case?.long_term_archived ? (
+            <NoticeBox>
+              This is a read-only archive record. Restore a working copy from
+              the Long-Term Archive to continue investigating.
+            </NoticeBox>
+          ) : open_case?.archive_pending ? (
+            <NoticeBox>This case is being saved to the archive.</NoticeBox>
           ) : open_case && open_case.status !== 'Open' ? (
             <NoticeBox>
               This case is {open_case.status.toLowerCase()} and is locked to
               read-only mode.
             </NoticeBox>
-          ) : (
+          ) : null}
+          {can_edit && (
             <Button
               icon={readOnly ? 'pen-to-square' : 'eye'}
               selected={readOnly}
@@ -178,7 +213,8 @@ export const Casedossier = () => {
         )}
 
         {tab === 'storage' && (
-          <ShortTermStorageTab
+          <CaseStorageTab
+            archiveAvailable={archive_available}
             cases={cases}
             caseFilter={caseFilter}
             setCaseFilter={setCaseFilter}
@@ -188,6 +224,33 @@ export const Casedossier = () => {
             readOnly={permissionReadOnly}
             act={act}
           />
+        )}
+        {tab === 'archive' && (
+          <>
+            <NoticeBox>
+              Archived dossiers are retained for {archive_retention_months}{' '}
+              months, including their reports and photos. Restoring creates a
+              separate working copy.
+            </NoticeBox>
+            {!archive_available && (
+              <NoticeBox>
+                The archive is unavailable for new writes. Cases remain in
+                Short-Term Storage until they can be saved successfully.
+              </NoticeBox>
+            )}
+            <CaseStorageTab
+              longTerm
+              archiveAvailable={archive_available}
+              cases={archived_cases}
+              caseFilter={caseFilter}
+              setCaseFilter={setCaseFilter}
+              search={search}
+              setSearch={setSearch}
+              setTab={setTab}
+              readOnly={permissionReadOnly}
+              act={act}
+            />
+          </>
         )}
       </NtosWindow.Content>
     </NtosWindow>
@@ -1530,7 +1593,6 @@ const ReportEntry = (props: {
 
           <Box className="CaseDossier__paperScan">
             {report.content ? (
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: Is sanitized by DOMPurify.
               <Box
                 className="CaseDossier__paperContent"
                 dangerouslySetInnerHTML={contentHtml}
@@ -1547,7 +1609,9 @@ const ReportEntry = (props: {
   );
 };
 
-const ShortTermStorageTab = (props: {
+const CaseStorageTab = (props: {
+  longTerm?: boolean;
+  archiveAvailable: boolean;
   cases: InvestigationCase[];
   caseFilter: string;
   setCaseFilter: SetStateFinal<string>;
@@ -1558,6 +1622,8 @@ const ShortTermStorageTab = (props: {
   act: ActFinal;
 }) => {
   const {
+    longTerm = false,
+    archiveAvailable,
     cases,
     caseFilter,
     setCaseFilter,
@@ -1572,7 +1638,7 @@ const ShortTermStorageTab = (props: {
 
   const visibleCases = cases.filter((caseFile) => {
     const matchesStatus =
-      caseFilter === 'All' || caseFile.status === caseFilter;
+      longTerm || caseFilter === 'All' || caseFile.status === caseFilter;
 
     const searchable = [
       caseFile.id,
@@ -1592,9 +1658,10 @@ const ShortTermStorageTab = (props: {
     <Stack vertical>
       <Stack.Item>
         <Section
-          title="Short-Term Storage"
+          title={longTerm ? 'Long-Term Archive' : 'Short-Term Storage'}
           buttons={
-            !readOnly && (
+            !readOnly &&
+            !longTerm && (
               <Button
                 icon="plus"
                 color="good"
@@ -1609,14 +1676,16 @@ const ShortTermStorageTab = (props: {
           }
         >
           <Stack>
-            <Stack.Item width="180px">
-              <Dropdown
-                fluid
-                selected={caseFilter}
-                options={['All', 'Open', 'Submitted', 'Archived']}
-                onSelected={(value) => setCaseFilter(value)}
-              />
-            </Stack.Item>
+            {!longTerm && (
+              <Stack.Item width="180px">
+                <Dropdown
+                  fluid
+                  selected={caseFilter}
+                  options={['All', 'Open', 'Submitted', 'Archived']}
+                  onSelected={(value) => setCaseFilter(value)}
+                />
+              </Stack.Item>
+            )}
 
             <Stack.Item grow>
               <Input
@@ -1650,19 +1719,35 @@ const ShortTermStorageTab = (props: {
                         <Box color="label" mt={0.4}>
                           Investigator: {caseFile.investigator || 'Unassigned'}{' '}
                           | Updated: {caseFile.updated_at || 'Unknown'}
+                          {longTerm && (
+                            <>
+                              {' '}
+                              | Archived: {caseFile.archived_at || 'Unknown'} by{' '}
+                              {caseFile.archived_by || 'Unknown'}
+                            </>
+                          )}
                         </Box>
                         <Box mt={0.5}>
                           <CountBadge
                             label="Evidence"
-                            count={(caseFile.evidence || []).length}
+                            count={
+                              caseFile.evidence_count ??
+                              (caseFile.evidence || []).length
+                            }
                           />
                           <CountBadge
                             label="Photos"
-                            count={(caseFile.photos || []).length}
+                            count={
+                              caseFile.photo_count ??
+                              (caseFile.photos || []).length
+                            }
                           />
                           <CountBadge
                             label="Reports"
-                            count={(caseFile.reports || []).length}
+                            count={
+                              caseFile.report_count ??
+                              (caseFile.reports || []).length
+                            }
                           />
                           <CountBadge
                             label="People"
@@ -1679,16 +1764,19 @@ const ShortTermStorageTab = (props: {
                             <Button
                               icon="folder-open"
                               onClick={() => {
-                                act('open_case', {
-                                  id: caseFile.id,
-                                });
+                                act(
+                                  longTerm ? 'open_archived_case' : 'open_case',
+                                  {
+                                    id: caseFile.id,
+                                  },
+                                );
                                 setTab('open');
                               }}
                             >
                               Open
                             </Button>
 
-                            {!readOnly && (
+                            {!readOnly && !longTerm && (
                               <Button
                                 icon="copy"
                                 onClick={() =>
@@ -1702,7 +1790,22 @@ const ShortTermStorageTab = (props: {
                             )}
                           </Stack.Item>
 
-                          {!readOnly && (
+                          {!readOnly && longTerm && (
+                            <Stack.Item>
+                              <Button
+                                icon="copy"
+                                onClick={() => {
+                                  act('restore_archived_case', {
+                                    id: caseFile.id,
+                                  });
+                                  setTab('open');
+                                }}
+                              >
+                                Restore Working Copy
+                              </Button>
+                            </Stack.Item>
+                          )}
+                          {!readOnly && !longTerm && (
                             <Stack.Item>
                               {caseFile.status !== 'Open' && (
                                 <Button
@@ -1721,15 +1824,14 @@ const ShortTermStorageTab = (props: {
 
                               <Button
                                 icon="box-archive"
-                                disabled={caseFile.status === 'Archived'}
+                                disabled={
+                                  !archiveAvailable || caseFile.archive_pending
+                                }
                                 onClick={() =>
-                                  act('set_case_status', {
-                                    id: caseFile.id,
-                                    status: 'Archived',
-                                  })
+                                  act('archive_case', { id: caseFile.id })
                                 }
                               >
-                                Archive
+                                Store Long-Term
                               </Button>
 
                               <Button
@@ -1927,9 +2029,9 @@ const hasText = (value) => {
 
 const getPeopleCount = (caseFile: InvestigationCase) => {
   return (
-    (caseFile.victims || []).length +
-    (caseFile.suspects || []).length +
-    (caseFile.witnesses || []).length
+    (caseFile.victim_count ?? (caseFile.victims || []).length) +
+    (caseFile.suspect_count ?? (caseFile.suspects || []).length) +
+    (caseFile.witness_count ?? (caseFile.witnesses || []).length)
   );
 };
 

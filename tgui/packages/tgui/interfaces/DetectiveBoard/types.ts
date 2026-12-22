@@ -1,3 +1,5 @@
+import type { BooleanLike } from 'tgui-core/react';
+
 import type { Connection } from '../common/Connections';
 
 export type DataCase = {
@@ -18,6 +20,8 @@ export type DataEvidence = {
   x: number;
   y: number;
   card_color: string;
+  ruled_out: BooleanLike;
+  paper_collapsed: BooleanLike;
   tag: string;
   group_id?: string;
   photo_url?: string;

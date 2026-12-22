@@ -71,6 +71,8 @@
 }
 
 .Evidence__Pin {
+  // 7px inset + half the 16px border box = the 15px string endpoint.
+  box-sizing: border-box;
   position: relative;
   box-shadow: var(--shadow-glow-small) hsla(0, 0%, 0%, 0.33);
   background-color: hsl(0, 65%, 40%);
@@ -153,8 +155,7 @@
 
 .Evidence__Box:hover {
   box-shadow: 0 8px 16px hsla(0, 0%, 0%, 0.7);
-  transform: translateY(-4px)
-    rotate(calc(var(--evidence-rotation, 0deg) + 0.5deg));
+  transform: rotate(calc(var(--evidence-rotation, 0deg) + 0.5deg));
   border-color: hsl(35, 40%, 40%);
   transition: transform 0.3s ease;
 }
@@ -170,6 +171,65 @@
 .Evidence--selected .Evidence__Box {
   outline: 3px solid hsl(205, 90%, 55%);
   outline-offset: 3px;
+}
+
+.Evidence__Box--ruled-out .title {
+  text-decoration: line-through;
+}
+
+.Evidence__Tag--ruled-out {
+  color: #8b1515;
+  border-color: #8b1515;
+}
+
+.Evidence__Box--paper {
+  // Match the normal paper viewer's 450px reading width in both states.
+  box-sizing: border-box;
+  width: 450px;
+  max-width: 450px;
+
+  .Evidence__Box__TextBox {
+    max-width: none;
+  }
+}
+
+.Evidence__Paper {
+  // Keep fixed-width forms and tables inside the card at either size.
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+
+.Evidence__Paper--collapsed {
+  position: relative;
+  max-height: 160px;
+  overflow: hidden;
+
+  // Standard paper logos and flags use named image assets. Hiding them here keeps the
+  // document intact and automatically restores them when the card is expanded.
+  img[src*='logo' i],
+  img[src*='flag' i],
+  img[alt*='logo' i],
+  img[alt*='flag' i],
+  .logo,
+  .flag {
+    display: none;
+  }
+}
+
+.Evidence__Paper--collapsed::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 24px;
+  background: linear-gradient(transparent, hsl(46, 39%, 94%));
+  pointer-events: none;
+}
+
+// Strings and absolutely positioned cards share the same origin, including
+// when the board has padding or is scaled for zoom.
+.Board__Content > svg {
+  top: 0;
+  left: 0;
 }
 
 .Evidence__Tags {
@@ -229,6 +289,24 @@
     rgba(255, 255, 255, 0) 50%
   );
   pointer-events: none;
+}
+
+.Evidence__Box--ruled-out::after {
+  background:
+    linear-gradient(
+      45deg,
+      transparent calc(50% - 2px),
+      rgba(150, 25, 25, 0.45) calc(50% - 2px),
+      rgba(150, 25, 25, 0.45) calc(50% + 2px),
+      transparent calc(50% + 2px)
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - 2px),
+      rgba(150, 25, 25, 0.45) calc(50% - 2px),
+      rgba(150, 25, 25, 0.45) calc(50% + 2px),
+      transparent calc(50% + 2px)
+    );
 }
 
 .Evidence__Box::before {
