@@ -8749,12 +8749,6 @@
 	},
 /turf/simulated/floor/tiled/gridded,
 /area/runtime/floor_two/main)
-"Ua" = (
-/obj/structure/noticeboard/caseboard{
-	pixel_y = 28
-	},
-/turf/simulated/floor/tiled/full,
-/area/runtime/floor_one/main)
 "Uc" = (
 /obj/effect/floor_decal/industrial/outline/operations,
 /obj/structure/table/rack/retail_shelf,
@@ -16938,7 +16932,7 @@ fG
 CB
 dc
 fG
-Ua
+dq
 aO
 Dd
 Jl

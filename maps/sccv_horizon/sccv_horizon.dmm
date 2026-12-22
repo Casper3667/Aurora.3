@@ -115252,9 +115252,6 @@
 /obj/structure/cable/green{
 	icon_state = "2-8"
 	},
-/obj/structure/noticeboard/caseboard{
-	pixel_y = 28
-	},
 /turf/simulated/floor/lino,
 /area/horizon/security/investigators_office)
 "oOc" = (
