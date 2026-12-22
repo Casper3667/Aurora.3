@@ -56,6 +56,15 @@ GLOBAL_LIST_EMPTY_TYPED(persistent_caseboards, /obj/structure/noticeboard/casebo
 		addtimer(CALLBACK(src, PROC_REF(load_persistent_contents)), 1, TIMER_STOPPABLE | TIMER_DELETE_ME)
 	return .
 
+/obj/structure/noticeboard/caseboard/get_persistence_hint()
+	if(!persistence_id)
+		return
+	return persistence_hint(
+		"This board's cases, evidence cards, paper contents, photographs, connections and layout remain available between rounds.",
+		DETECTIVE_BOARD_PERSISTENCE_DAYS,
+		expiration_description = "Opening or using the board renews its expiry when the round ends. Untouched boards expire [DETECTIVE_BOARD_PERSISTENCE_DAYS] days after their last save."
+	)
+
 /obj/structure/noticeboard/caseboard/mechanics_hints(mob/user, distance, is_adjacent)
 	. += ..()
 	. += "Click [src] to open its caseboard."

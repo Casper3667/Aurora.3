@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   Dropdown,
+  Icon,
   Input,
   LabeledList,
   NoticeBox,
@@ -10,6 +11,7 @@ import {
   Table,
   Tabs,
   TextArea,
+  Tooltip,
 } from 'tgui-core/components';
 import { useBackend, useLocalState } from '../backend';
 import { NtosWindow } from '../layouts';
@@ -227,11 +229,6 @@ export const Casedossier = () => {
         )}
         {tab === 'archive' && (
           <>
-            <NoticeBox>
-              Archived dossiers are retained for {archive_retention_months}{' '}
-              months, including their reports and photos. Restoring creates a
-              separate working copy.
-            </NoticeBox>
             {!archive_available && (
               <NoticeBox>
                 The archive is unavailable for new writes. Cases remain in
@@ -240,6 +237,7 @@ export const Casedossier = () => {
             )}
             <CaseStorageTab
               longTerm
+              archiveRetentionMonths={archive_retention_months}
               archiveAvailable={archive_available}
               cases={archived_cases}
               caseFilter={caseFilter}
@@ -1611,6 +1609,7 @@ const ReportEntry = (props: {
 
 const CaseStorageTab = (props: {
   longTerm?: boolean;
+  archiveRetentionMonths?: number;
   archiveAvailable: boolean;
   cases: InvestigationCase[];
   caseFilter: string;
@@ -1623,6 +1622,7 @@ const CaseStorageTab = (props: {
 }) => {
   const {
     longTerm = false,
+    archiveRetentionMonths = 6,
     archiveAvailable,
     cases,
     caseFilter,
@@ -1658,7 +1658,23 @@ const CaseStorageTab = (props: {
     <Stack vertical>
       <Stack.Item>
         <Section
-          title={longTerm ? 'Long-Term Archive' : 'Short-Term Storage'}
+          title={
+            longTerm ? (
+              <>
+                Long-Term Archive
+                <Tooltip
+                  content={`This is a persistence mechanic. Dossiers stored here, including reports and photos, remain available between rounds aboard the SCCV Horizon. They expire ${archiveRetentionMonths} calendar months after archiving. Viewing a record or restoring a working copy does not reset that timer. Restoring leaves the archived original intact; the working copy stays in Short-Term Storage and does not carry over unless archived again. Use it only for documents intended to remain part of the setting.`}
+                >
+                  <Box inline ml={1} color="label">
+                    <Icon name="calendar-days" mr={0.5} />
+                    {archiveRetentionMonths} months
+                  </Box>
+                </Tooltip>
+              </>
+            ) : (
+              'Short-Term Storage'
+            )
+          }
           buttons={
             !readOnly &&
             !longTerm && (
