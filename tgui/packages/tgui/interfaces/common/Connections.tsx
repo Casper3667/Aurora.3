@@ -17,11 +17,16 @@ export type Coordinates = {
 };
 
 export type Connection = {
+  // X, Y starting and ending points.
   from: Coordinates;
   to: Coordinates;
+  // Defaults to blue; supports a shared color class or a CSS color value.
   color?: string;
+  // Defaults to a curve unless the caller specifies a different default.
   style?: ConnectionStyle;
+  // Source element, used by the plane debugger.
   ref?: string;
+  // Groups angled connections, spacing their corners apart.
   index?: number;
   from_ref?: string;
   to_ref?: string;
@@ -164,7 +169,9 @@ export function Connections(props: Props) {
                 >
                   {label || '+'}
                 </text>
-                <title>{label ? 'Edit connection label' : 'Add connection label'}</title>
+                <title>
+                  {label ? 'Edit connection label' : 'Add connection label'}
+                </title>
               </g>
             )}
           </g>
