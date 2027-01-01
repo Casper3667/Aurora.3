@@ -3,6 +3,8 @@
 /singleton/surgery_step
 	var/name
 	var/priority = 0	//steps with higher priority would be attempted first
+	/// Prompt used by procedures that select an internal organ after the surgery is chosen.
+	var/organ_selection_message
 
 	/// type path referencing tools that can be used for this step, and how well are they suited for it
 	var/list/allowed_tools = null
@@ -143,6 +145,34 @@
 
 	return TRUE
 
+/// Returns eligible organ tags, or null if this procedure does not select an organ.
+/singleton/surgery_step/proc/get_target_organs(mob/living/carbon/human/target, target_zone)
+	SHOULD_CALL_PARENT(FALSE)
+	return null
+
+/// Selects an organ only for the chosen procedure, never while enumerating surgeries.
+/singleton/surgery_step/proc/select_target(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
+	var/list/target_organs = get_target_organs(target, target_zone)
+	if(isnull(target_organs))
+		return TRUE
+	if(!length(target_organs))
+		return FALSE
+
+	var/selected_organ = tgui_input_list(user, organ_selection_message, "Surgery", target_organs)
+	if(!selected_organ || QDELETED(target))
+		return FALSE
+	// Another operation may have changed the eligible organs while the prompt was open.
+	if(!(selected_organ in get_target_organs(target, target_zone)))
+		return FALSE
+	if(QDELETED(tool) || !user.Adjacent(target))
+		return FALSE
+	var/can_operate = can_use(user, target, target_zone, tool)
+	if(!can_operate || can_operate == SURGERY_FAILURE)
+		return FALSE
+
+	target.op_stage.current_organ = selected_organ
+	return TRUE
+
 /// Does stuff to begin the step, usually just printing messages. Moved germs transfering and bloodying here too
 /singleton/surgery_step/proc/begin_step(mob/living/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
 	var/obj/item/organ/external/affected = target.get_organ(target_zone)
@@ -246,6 +276,10 @@
 			to_chat(user, SPAN_WARNING("You can't operate on this area while surgery is already in progress."))
 		else if(S.is_valid_target(M))
 			M.op_stage.in_progress += list(zone = user)
+			if(!S.select_target(user, M, zone, tool))
+				if(!QDELETED(M))
+					M.op_stage.in_progress -= list(zone = user)
+				return TRUE
 			S.begin_step(user, M, zone, tool)
 
 			// Get the base surgery time before modifiers.

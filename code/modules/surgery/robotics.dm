@@ -548,6 +548,7 @@
 
 /singleton/surgery_step/robotics/detach_organ_robotic
 	name = "Detach Robotic Organ"
+	organ_selection_message = "Which organ do you want to prepare for removal?"
 	allowed_tools = list(
 	TOOL_MULTITOOL = 100
 	)
@@ -562,21 +563,16 @@
 	if(affected.open != ORGAN_ENCASED_RETRACTED)
 		return FALSE
 
-	target.op_stage.current_organ = null
+	return length(get_target_organs(target, target_zone)) > 0
 
+/singleton/surgery_step/robotics/detach_organ_robotic/get_target_organs(mob/living/carbon/human/target, target_zone)
 	var/list/attached_organs = list()
 	for(var/organ in target.internal_organs_by_name)
 		var/obj/item/organ/I = target.internal_organs_by_name[organ]
 		if(I && !(I.status & ORGAN_CUT_AWAY) && I.parent_organ == target_zone)
 			attached_organs |= organ
 
-	var/organ_to_remove = tgui_input_list(user, "Which organ do you want to prepare for removal?", "Surgery", attached_organs)
-	if(!organ_to_remove)
-		return FALSE
-
-	target.op_stage.current_organ = organ_to_remove
-
-	return organ_to_remove
+	return attached_organs
 
 /singleton/surgery_step/robotics/detach_organ_robotic/begin_step(mob/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
 	user.visible_message("<b>[user]</b> starts to decouple [target]'s [target.op_stage.current_organ] with \the [tool].", \
@@ -597,6 +593,7 @@
 
 /singleton/surgery_step/robotics/attach_organ_robotic
 	name = "Attach Robotic Organ"
+	organ_selection_message = "Which organ do you want to reattach?"
 	allowed_tools = list(
 		TOOL_SCREWDRIVER = 100
 	)
@@ -613,20 +610,16 @@
 	if(!(IS_ORGAN_FULLY_OPEN))
 		return FALSE
 
-	target.op_stage.current_organ = null
+	return length(get_target_organs(target, target_zone)) > 0
 
+/singleton/surgery_step/robotics/attach_organ_robotic/get_target_organs(mob/living/carbon/human/target, target_zone)
 	var/list/removable_organs = list()
 	for(var/organ in target.internal_organs_by_name)
 		var/obj/item/organ/I = target.internal_organs_by_name[organ]
 		if(I && (I.status & ORGAN_CUT_AWAY) && (I.status & ORGAN_ROBOT) && I.parent_organ == target_zone)
 			removable_organs |= organ
 
-	var/organ_to_replace = tgui_input_list(user, "Which organ do you want to reattach?", "Surgery", removable_organs)
-	if(!organ_to_replace)
-		return FALSE
-
-	target.op_stage.current_organ = organ_to_replace
-	return TRUE
+	return removable_organs
 
 /singleton/surgery_step/robotics/attach_organ_robotic/begin_step(mob/user, mob/living/carbon/human/target, target_zone, obj/item/tool)
 	user.visible_message("<b>[user]</b> begins reattaching [target]'s [target.op_stage.current_organ] with \the [tool].", \

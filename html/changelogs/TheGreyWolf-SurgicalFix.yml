@@ -1,0 +1,5 @@
+author: TheGreyWolf
+
+changes:
+  - bugfix: "Fixed that sometimes different organs were selected than intended."
+  - bugfix: "Clarified prepare brain means preparing it for becoming a MMI."
